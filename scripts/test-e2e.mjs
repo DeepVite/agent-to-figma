@@ -430,9 +430,10 @@ async function main() {
       assert.equal(pluginAlpha.state.texts[0].characters, "Visit https://new.example.com/docs");
     });
 
-    await test("NO_PEER self-heal: same-document plugin restart switches automatically", async () => {
+    let pluginAlphaReopen = null;
+    await test("NO_PEER self-heal (R2): same-document plugin restart switches automatically", async () => {
       await pluginAlpha.close();
-      const pluginAlphaReopen = await connectMockPlugin(port, {
+      pluginAlphaReopen = await connectMockPlugin(port, {
         channel: "alpha002",
         docName: "Doc Alpha",
         pageName: "Reopened Page",
@@ -502,6 +503,107 @@ async function main() {
       assert.match(res.text, /Doc Alpha/);
       assert.match(res.text, /Doc Beta/);
     });
+
+    await test("NO_PEER self-heal (R2): different document refuses silent switch & blocks write", async () => {
+      // mcp is currently joined to alpha002 ("Doc Alpha"); close alpha002 so ONLY beta001 ("Doc Beta") remains.
+      await pluginAlphaReopen.close();
+      const betaCountBefore = pluginBeta.state.receivedCommands.length;
+
+      const blocked = await mcp.callToolText("create_frame", {
+        x: 0,
+        y: 0,
+        width: 120,
+        height: 80,
+        name: "Must Not Write To Beta",
+      });
+      assert.match(blocked.text, /Doc Alpha/);
+      assert.match(blocked.text, /Doc Beta/);
+      assert.match(blocked.text, /join_channel\("beta001"\)/);
+      assert.equal(
+        pluginBeta.state.receivedCommands.length,
+        betaCountBefore,
+        "Doc Beta must receive ZERO commands when R2 blocks cross-document self-heal"
+      );
+    });
+
+    await test("NO_PEER self-heal (R2): unknown next document refuses silent switch", async () => {
+      const mcpUnknown = await createMcpClient(port);
+      cleanupHandles.push(() => mcpUnknown.close());
+
+      const joined = await mcpUnknown.callToolText("join_channel", { channel: "beta001" });
+      assert.match(joined.text, /Successfully joined channel: beta001/);
+
+      await pluginBeta.close();
+      const pluginUnnamed = await connectMockPlugin(port, {
+        channel: "anon001",
+        docName: "",
+        pageName: "Scratch",
+      });
+      cleanupHandles.push(() => pluginUnnamed.close());
+
+      const blocked = await mcpUnknown.callToolText("create_frame", {
+        x: 0,
+        y: 0,
+        width: 100,
+        height: 100,
+        name: "Must Not Write To Unnamed",
+      });
+      assert.match(blocked.text, /Doc Beta/);
+      assert.match(blocked.text, /join_channel\("anon001"\)/);
+      assert.equal(
+        pluginUnnamed.state.receivedCommands.length,
+        0,
+        "Unnamed canvas must receive ZERO commands when R2 blocks unknown-doc self-heal"
+      );
+      await pluginUnnamed.close();
+    });
+
+    await test("R7 & R9: first write tool reports auto-connected doc once; get_document_info uses live page", async () => {
+      const pluginGamma = await connectMockPlugin(port, {
+        channel: "gamma001",
+        docName: "Doc Gamma",
+        pageName: "Initial Page",
+      });
+      cleanupHandles.push(() => pluginGamma.close());
+
+      const mcpFresh = await createMcpClient(port);
+      cleanupHandles.push(() => mcpFresh.close());
+
+      // R7: Very first tool is a write tool (create_frame) -> must report auto-connected document
+      const firstWrite = await mcpFresh.callToolText("create_frame", {
+        x: 0,
+        y: 0,
+        width: 240,
+        height: 120,
+        name: "First Card",
+      });
+      assert.match(firstWrite.text, /Created frame "First Card"/);
+      assert.match(firstWrite.text, /已自动连接 《Doc Gamma》/);
+      assert.match(firstWrite.text, /gamma001/);
+
+      // Second write tool should NOT repeat the one-shot auto-join notice
+      const secondWrite = await mcpFresh.callToolText("create_frame", {
+        x: 0,
+        y: 160,
+        width: 240,
+        height: 120,
+        name: "Second Card",
+      });
+      assert.match(secondWrite.text, /Created frame "Second Card"/);
+      assert.doesNotMatch(secondWrite.text, /已自动连接/);
+
+      // R9: Switch page inside plugin WITHOUT sending update_meta -> get_document_info must still return live page
+      const docBefore = JSON.parse((await mcpFresh.callToolText("get_document_info")).text);
+      assert.equal(docBefore.name, "Initial Page");
+      assert.equal(docBefore.currentPage.name, "Initial Page");
+
+      pluginGamma.state.pageName = "Live Switched Page";
+      const docAfter = JSON.parse((await mcpFresh.callToolText("get_document_info")).text);
+      assert.equal(docAfter.name, "Live Switched Page");
+      assert.equal(docAfter.currentPage.name, "Live Switched Page");
+
+      await pluginGamma.close();
+    });
   } finally {
     for (const fn of cleanupHandles.reverse()) {
       try {
@@ -512,6 +614,82 @@ async function main() {
     }
     await relay.stop();
     fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+
+  // Phase 3: R8 isolated relay test (stale untagged old MCP vs genuine legacy-only plugin)
+  const portR8 = await getFreePort();
+  const relayR8 = await startRelay(portR8);
+  const cleanupR8 = [];
+  try {
+    await test("R8: untagged stale client ignored when any tagged client exists; legacy-only plugin still works", async () => {
+      // 1) Stale untagged client (e.g. old MCP) + a tagged MCP client on another channel, 0 plugins
+      const staleLegacy = await connectMockPlugin(portR8, {
+        channel: "staleold",
+        docName: undefined,
+        pageName: undefined,
+        role: null,
+      });
+      cleanupR8.push(() => staleLegacy.close());
+
+      const taggedMcpSocket = new WebSocket(`ws://127.0.0.1:${portR8}`);
+      await new Promise((resolve, reject) => {
+        taggedMcpSocket.once("open", resolve);
+        taggedMcpSocket.once("error", reject);
+      });
+      cleanupR8.push(async () => {
+        if (taggedMcpSocket.readyState !== WebSocket.CLOSED) {
+          await new Promise((resolve) => {
+            taggedMcpSocket.once("close", resolve);
+            taggedMcpSocket.close();
+          });
+        }
+      });
+      taggedMcpSocket.send(
+        JSON.stringify({ type: "join", channel: "mcp-only-ch", id: "j-mcp", role: "mcp" })
+      );
+      await sleep(100);
+
+      const mcpR8 = await createMcpClient(portR8);
+      cleanupR8.push(() => mcpR8.close());
+
+      const lsWithTagged = JSON.parse((await mcpR8.callToolText("list_channels")).text);
+      assert.equal(
+        lsWithTagged.activeCanvasCount,
+        0,
+        "Stale untagged client must NOT be treated as a canvas when tagged clients exist on relay"
+      );
+
+      const docBlocked = await mcpR8.callToolText("get_document_info");
+      assert.match(docBlocked.text, /no active Figma plugin canvas/i);
+
+      const cliBlocked = await runNodeScript(
+        SEND_CMD_SCRIPT,
+        ["auto", "get_document_info", "{}"],
+        { FIGMA_RELAY_PORT: String(portR8) }
+      );
+      assert.equal(cliBlocked.code, 2);
+      assert.match(cliBlocked.stderr, /no active Figma plugin canvas/i);
+
+      // 2) Close the tagged MCP socket so ONLY the untagged legacy plugin remains -> fallback activates
+      await new Promise((resolve) => {
+        taggedMcpSocket.once("close", resolve);
+        taggedMcpSocket.close();
+      });
+      await sleep(100);
+
+      const lsLegacyOnly = JSON.parse((await mcpR8.callToolText("list_channels")).text);
+      assert.equal(lsLegacyOnly.activeCanvasCount, 1);
+      assert.equal(lsLegacyOnly.activeCanvases[0].channel, "staleold");
+    });
+  } finally {
+    for (const fn of cleanupR8.reverse()) {
+      try {
+        await fn();
+      } catch {
+        // Ignore cleanup errors
+      }
+    }
+    await relayR8.stop();
   }
 
   const passed = results.filter((r) => r.ok).length;

@@ -67,7 +67,10 @@ async function resolveAutoChannel(port) {
   const body = await res.json();
   const all = Array.isArray(body?.channels) ? body.channels : [];
   let candidates = all.filter((c) => c.pluginCount > 0);
-  if (candidates.length === 0) {
+  const hasAnyTagged = all.some(
+    (c) => (c.pluginCount || 0) > 0 || (c.mcpCount || 0) > 0 || (c.cliCount || 0) > 0
+  );
+  if (candidates.length === 0 && !hasAnyTagged) {
     candidates = all.filter((c) => (c.unknownCount || 0) > 0 && c.clientCount > 0);
   }
   if (candidates.length === 1) {

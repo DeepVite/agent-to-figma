@@ -106,12 +106,58 @@ const pendingRequests = new Map<string, {
 let currentChannel: string | null = null;
 let currentChannelMeta: { docName?: string; pageName?: string } = {};
 let inFlightAutoJoin: Promise<JoinChannelResult> | null = null;
+// R7: One-shot notice attached to the first non-discovery tool result after auto-joining
+let pendingAutoJoinNotice: { channel: string; docName?: string } | null = null;
 
 // Create MCP server
 const server = new McpServer({
   name: "agent-to-figma",
   version: "0.2.1",
 });
+
+// R7: Wrap server.tool so the first tool response after single-canvas auto-join
+// reports which Figma document was connected (without breaking get_document_info JSON).
+const originalRegisterTool = server.tool.bind(server) as (...args: any[]) => any;
+(server as any).tool = (...toolArgs: any[]) => {
+  const toolName = typeof toolArgs[0] === "string" ? toolArgs[0] : "";
+  const lastIdx = toolArgs.length - 1;
+  const origHandler = toolArgs[lastIdx];
+  if (typeof origHandler === "function") {
+    toolArgs[lastIdx] = async (...handlerArgs: any[]) => {
+      const response = await origHandler(...handlerArgs);
+      if (pendingAutoJoinNotice) {
+        const notice = pendingAutoJoinNotice;
+        pendingAutoJoinNotice = null;
+        if (
+          toolName !== "get_document_info" &&
+          toolName !== "join_channel" &&
+          toolName !== "list_channels" &&
+          response &&
+          Array.isArray(response.content)
+        ) {
+          const docLabel = notice.docName
+            ? `《${notice.docName}》（channel: ${notice.channel}）`
+            : `channel ${notice.channel}`;
+          const enLabel = notice.docName
+            ? `"${notice.docName}" (channel: ${notice.channel})`
+            : `channel ${notice.channel}`;
+          return {
+            ...response,
+            content: [
+              ...response.content,
+              {
+                type: "text",
+                text: `已自动连接 ${docLabel} / Auto-connected to ${enLabel}`,
+              },
+            ],
+          };
+        }
+      }
+      return response;
+    };
+  }
+  return originalRegisterTool(...toolArgs);
+};
 
 // Add command line argument parsing
 const args = process.argv.slice(2);
@@ -132,6 +178,28 @@ server.tool(
   async () => {
     try {
       const result = await sendCommandToFigma("get_document_info");
+      // R9: Always rely on live plugin data for page info and refresh cached pageName/docName.
+      if (result && typeof result === "object" && !Array.isArray(result)) {
+        const resObj = result as Record<string, unknown>;
+        const currentPageObj =
+          resObj.currentPage && typeof resObj.currentPage === "object"
+            ? (resObj.currentPage as Record<string, unknown>)
+            : undefined;
+        const livePageName =
+          (typeof currentPageObj?.name === "string" && currentPageObj.name.trim()) ||
+          (typeof resObj.name === "string" && resObj.name.trim()) ||
+          "";
+        if (livePageName) {
+          currentChannelMeta.pageName = livePageName;
+        }
+        const liveDocName =
+          typeof resObj.documentName === "string" && resObj.documentName.trim()
+            ? resObj.documentName.trim()
+            : "";
+        if (liveDocName) {
+          currentChannelMeta.docName = liveDocName;
+        }
+      }
       const enriched =
         result && typeof result === "object" && !Array.isArray(result)
           ? {
@@ -2935,6 +3003,7 @@ function connectToFigma(port: number = DEFAULT_RELAY_PORT) {
     // Reset channel on new connection
     currentChannel = null;
     currentChannelMeta = {};
+    pendingAutoJoinNotice = null;
   });
 
   socket.on("message", (data: any) => {
@@ -3026,6 +3095,7 @@ function connectToFigma(port: number = DEFAULT_RELAY_PORT) {
     ws = null;
     currentChannel = null;
     currentChannelMeta = {};
+    pendingAutoJoinNotice = null;
 
     // Reject all pending requests
     for (const [id, request] of pendingRequests.entries()) {
@@ -3161,10 +3231,20 @@ async function fetchRelayChannels(timeoutMs: number = 2500): Promise<RelayChanne
   return null;
 }
 
-// Select channels that actually have a Figma plugin attached (with fallback for legacy untagged plugins)
+// Select channels that actually have a Figma plugin attached.
+// R8: Only fall back to legacy untagged clients when NO tagged client (plugin/mcp/cli)
+// exists anywhere on the relay, preventing stale untagged MCP processes from being
+// mistaken for an active Figma canvas.
 function getActivePluginChannels(allChannels: RelayChannelInfo[]): RelayChannelInfo[] {
   const tagged = allChannels.filter((c) => c.pluginCount > 0);
   if (tagged.length > 0) return tagged;
+  const hasAnyTaggedClient = allChannels.some(
+    (c) =>
+      (c.pluginCount || 0) > 0 ||
+      (c.mcpCount || 0) > 0 ||
+      (c.cliCount || 0) > 0
+  );
+  if (hasAnyTaggedClient) return [];
   return allChannels.filter(
     (c) => (c.unknownCount || 0) > 0 && c.clientCount > 0
   );
@@ -3249,6 +3329,10 @@ async function autoJoinSingleCanvas(contextNote?: string): Promise<JoinChannelRe
         joined.pageName = target.pageName;
         currentChannelMeta.pageName = target.pageName;
       }
+      pendingAutoJoinNotice = {
+        channel: joined.channel,
+        docName: joined.docName || undefined,
+      };
       return joined;
     }
 
@@ -3364,12 +3448,15 @@ async function sendCommandToFigma(
   try {
     return await sendRawCommand(command, params, timeoutMs);
   } catch (err) {
-    // Option 2A: If the relay immediately reports NO_PEER (e.g. plugin restarted with a new channel),
-    // clear stale channel, re-discover, and silently recover when exactly 1 canvas is active.
+    // Option 2A + R2: If the relay immediately reports NO_PEER (e.g. plugin restarted with a new channel),
+    // clear stale channel, re-discover, and ONLY silently recover when the sole active canvas has the
+    // EXACT SAME known document name (never silently write to a different or unknown file).
     if (err instanceof RelayCommandError && err.code === "NO_PEER") {
       const staleChannel = currentChannel;
+      const previousDocName = (currentChannelMeta.docName || "").trim();
       currentChannel = null;
       currentChannelMeta = {};
+      pendingAutoJoinNotice = null;
 
       const all = await fetchRelayChannels();
       if (all === null) {
@@ -3378,16 +3465,31 @@ async function sendCommandToFigma(
       const candidates = getActivePluginChannels(all);
       if (candidates.length === 1 && candidates[0].channel !== staleChannel) {
         const next = candidates[0];
-        logger.info(
-          `Previous channel "${staleChannel}" lost its plugin peer; auto-switching to "${next.channel}"` +
-            (next.docName ? ` (doc="${next.docName}")` : "") +
-            ` and retrying "${command}"`
-        );
-        await joinChannel(next.channel);
-        if (!currentChannelMeta.docName && next.docName) {
-          currentChannelMeta.docName = next.docName;
+        const nextDocName = (next.docName || "").trim();
+
+        if (previousDocName && nextDocName && previousDocName === nextDocName) {
+          logger.info(
+            `Previous channel "${staleChannel}" lost its plugin peer; auto-switching to same document "${nextDocName}" on "${next.channel}" and retrying "${command}"`
+          );
+          await joinChannel(next.channel);
+          if (!currentChannelMeta.docName && next.docName) {
+            currentChannelMeta.docName = next.docName;
+          }
+          if (!currentChannelMeta.pageName && next.pageName) {
+            currentChannelMeta.pageName = next.pageName;
+          }
+          return await sendRawCommand(command, params, timeoutMs);
         }
-        return await sendRawCommand(command, params, timeoutMs);
+
+        const prevLabel = previousDocName
+          ? `《${previousDocName}》`
+          : `原频道 ${staleChannel}（未知文档）`;
+        const nextLabel = nextDocName
+          ? `《${nextDocName}》`
+          : `频道 ${next.channel}（未知文档）`;
+        throw new Error(
+          `画布已从 ${prevLabel} 变为 ${nextLabel}（channel: "${next.channel}"）。为避免误写到其他设计稿，已停止静默重试 "${command}"，请向用户确认后调用 join_channel("${next.channel}")。`
+        );
       }
 
       if (candidates.length === 0) {

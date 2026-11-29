@@ -33,10 +33,42 @@ var pendingRequests = /* @__PURE__ */ new Map();
 var currentChannel = null;
 var currentChannelMeta = {};
 var inFlightAutoJoin = null;
+var pendingAutoJoinNotice = null;
 var server = new McpServer({
   name: "agent-to-figma",
   version: "0.2.1"
 });
+var originalRegisterTool = server.tool.bind(server);
+server.tool = (...toolArgs) => {
+  const toolName = typeof toolArgs[0] === "string" ? toolArgs[0] : "";
+  const lastIdx = toolArgs.length - 1;
+  const origHandler = toolArgs[lastIdx];
+  if (typeof origHandler === "function") {
+    toolArgs[lastIdx] = async (...handlerArgs) => {
+      const response = await origHandler(...handlerArgs);
+      if (pendingAutoJoinNotice) {
+        const notice = pendingAutoJoinNotice;
+        pendingAutoJoinNotice = null;
+        if (toolName !== "get_document_info" && toolName !== "join_channel" && toolName !== "list_channels" && response && Array.isArray(response.content)) {
+          const docLabel = notice.docName ? `\u300A${notice.docName}\u300B\uFF08channel: ${notice.channel}\uFF09` : `channel ${notice.channel}`;
+          const enLabel = notice.docName ? `"${notice.docName}" (channel: ${notice.channel})` : `channel ${notice.channel}`;
+          return {
+            ...response,
+            content: [
+              ...response.content,
+              {
+                type: "text",
+                text: `\u5DF2\u81EA\u52A8\u8FDE\u63A5 ${docLabel} / Auto-connected to ${enLabel}`
+              }
+            ]
+          };
+        }
+      }
+      return response;
+    };
+  }
+  return originalRegisterTool(...toolArgs);
+};
 var args = process.argv.slice(2);
 var serverArg = args.find((arg) => arg.startsWith("--server="));
 var serverUrl = serverArg ? serverArg.split("=")[1] : "localhost";
@@ -50,6 +82,18 @@ server.tool(
   async () => {
     try {
       const result = await sendCommandToFigma("get_document_info");
+      if (result && typeof result === "object" && !Array.isArray(result)) {
+        const resObj = result;
+        const currentPageObj = resObj.currentPage && typeof resObj.currentPage === "object" ? resObj.currentPage : void 0;
+        const livePageName = typeof currentPageObj?.name === "string" && currentPageObj.name.trim() || typeof resObj.name === "string" && resObj.name.trim() || "";
+        if (livePageName) {
+          currentChannelMeta.pageName = livePageName;
+        }
+        const liveDocName = typeof resObj.documentName === "string" && resObj.documentName.trim() ? resObj.documentName.trim() : "";
+        if (liveDocName) {
+          currentChannelMeta.docName = liveDocName;
+        }
+      }
       const enriched = result && typeof result === "object" && !Array.isArray(result) ? {
         ...currentChannel ? { channel: currentChannel } : {},
         ...currentChannelMeta.docName ? { documentName: currentChannelMeta.docName } : {},
@@ -2241,6 +2285,7 @@ function connectToFigma(port = DEFAULT_RELAY_PORT) {
     logger.info("Connected to Figma socket server");
     currentChannel = null;
     currentChannelMeta = {};
+    pendingAutoJoinNotice = null;
   });
   socket.on("message", (data) => {
     if (ws !== socket) return;
@@ -2298,6 +2343,7 @@ function connectToFigma(port = DEFAULT_RELAY_PORT) {
     ws = null;
     currentChannel = null;
     currentChannelMeta = {};
+    pendingAutoJoinNotice = null;
     for (const [id, request] of pendingRequests.entries()) {
       clearTimeout(request.timeout);
       request.reject(new Error("Connection closed"));
@@ -2412,6 +2458,10 @@ async function fetchRelayChannels(timeoutMs = 2500) {
 function getActivePluginChannels(allChannels) {
   const tagged = allChannels.filter((c) => c.pluginCount > 0);
   if (tagged.length > 0) return tagged;
+  const hasAnyTaggedClient = allChannels.some(
+    (c) => (c.pluginCount || 0) > 0 || (c.mcpCount || 0) > 0 || (c.cliCount || 0) > 0
+  );
+  if (hasAnyTaggedClient) return [];
   return allChannels.filter(
     (c) => (c.unknownCount || 0) > 0 && c.clientCount > 0
   );
@@ -2478,6 +2528,10 @@ async function autoJoinSingleCanvas(contextNote) {
         joined.pageName = target.pageName;
         currentChannelMeta.pageName = target.pageName;
       }
+      pendingAutoJoinNotice = {
+        channel: joined.channel,
+        docName: joined.docName || void 0
+      };
       return joined;
     }
     const prefix = contextNote ? `${contextNote} ` : "";
@@ -2568,8 +2622,10 @@ async function sendCommandToFigma(command, params = {}, timeoutMs = 3e4) {
   } catch (err) {
     if (err instanceof RelayCommandError && err.code === "NO_PEER") {
       const staleChannel = currentChannel;
+      const previousDocName = (currentChannelMeta.docName || "").trim();
       currentChannel = null;
       currentChannelMeta = {};
+      pendingAutoJoinNotice = null;
       const all = await fetchRelayChannels();
       if (all === null) {
         throw err;
@@ -2577,14 +2633,25 @@ async function sendCommandToFigma(command, params = {}, timeoutMs = 3e4) {
       const candidates = getActivePluginChannels(all);
       if (candidates.length === 1 && candidates[0].channel !== staleChannel) {
         const next = candidates[0];
-        logger.info(
-          `Previous channel "${staleChannel}" lost its plugin peer; auto-switching to "${next.channel}"` + (next.docName ? ` (doc="${next.docName}")` : "") + ` and retrying "${command}"`
-        );
-        await joinChannel(next.channel);
-        if (!currentChannelMeta.docName && next.docName) {
-          currentChannelMeta.docName = next.docName;
+        const nextDocName = (next.docName || "").trim();
+        if (previousDocName && nextDocName && previousDocName === nextDocName) {
+          logger.info(
+            `Previous channel "${staleChannel}" lost its plugin peer; auto-switching to same document "${nextDocName}" on "${next.channel}" and retrying "${command}"`
+          );
+          await joinChannel(next.channel);
+          if (!currentChannelMeta.docName && next.docName) {
+            currentChannelMeta.docName = next.docName;
+          }
+          if (!currentChannelMeta.pageName && next.pageName) {
+            currentChannelMeta.pageName = next.pageName;
+          }
+          return await sendRawCommand(command, params, timeoutMs);
         }
-        return await sendRawCommand(command, params, timeoutMs);
+        const prevLabel = previousDocName ? `\u300A${previousDocName}\u300B` : `\u539F\u9891\u9053 ${staleChannel}\uFF08\u672A\u77E5\u6587\u6863\uFF09`;
+        const nextLabel = nextDocName ? `\u300A${nextDocName}\u300B` : `\u9891\u9053 ${next.channel}\uFF08\u672A\u77E5\u6587\u6863\uFF09`;
+        throw new Error(
+          `\u753B\u5E03\u5DF2\u4ECE ${prevLabel} \u53D8\u4E3A ${nextLabel}\uFF08channel: "${next.channel}"\uFF09\u3002\u4E3A\u907F\u514D\u8BEF\u5199\u5230\u5176\u4ED6\u8BBE\u8BA1\u7A3F\uFF0C\u5DF2\u505C\u6B62\u9759\u9ED8\u91CD\u8BD5 "${command}"\uFF0C\u8BF7\u5411\u7528\u6237\u786E\u8BA4\u540E\u8C03\u7528 join_channel("${next.channel}")\u3002`
+        );
       }
       if (candidates.length === 0) {
         throw new Error(
