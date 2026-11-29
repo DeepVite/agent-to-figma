@@ -13,7 +13,7 @@
 | 分支 | `main`（`eb0c110` 及之前已推送至 `origin/main`；本地领先 `origin/main` 含 `.gitignore` 清理等后续本地提交） |
 | 开工前基准 | `c6391ad` |
 | 已提交 | `8797fa0` 插件 UI → `6538279` 中继 → `a346b07` MCP 自动发现与自愈 → `43d0cab` CLI `auto` 与文档 → `0452baa` 研发计划 → `04ed5f9` 样式/模板外迁（0006 ✅）→ `eb0c110` 插件 UI 重构 V0.2.5 与暗色滚动条（R6 ✅）→ `0c98ac6` 忽略本地 `待办事项/` 与 `_recycle/` |
-| 自动化测试 | `npm run test:relay` 8/8 通过；MCP 与 CLI 端到端脚本跑通，但**还没放进仓库**（待 R4） |
+| 自动化测试 | `npm test` 一键串跑 `node-relay/test-relay.mjs`（8/8）与 `scripts/test-e2e.mjs`（MCP + CLI 端到端，随机端口隔离），全部通过（R4 ✅） |
 | 真机验收 | **未做**（Figma 桌面版、真实插件尚未跑过 0001 新代码与 V0.2.5 新 UI） |
 | 版本号 | `package.json` / `server.ts` 仍是 `0.2.1`，`ui.html` 界面显示 `V0.2.5`，`CHANGELOG.md` 变更停在 `[Unreleased]`（待 R5 统一拉齐） |
 
@@ -33,7 +33,7 @@
 | # | 问题 | 修法 |
 |---|---|---|
 | ~~R3~~ ✅ | 文档口径没跟上：README、[GETTING-STARTED.md](GETTING-STARTED.md)、[RUNBOOK.md](RUNBOOK.md)、`examples/*.md`（含 [one-click-install.md](../examples/one-click-install.md)）仍写「44 个工具」「从 relay.log 抄频道号」「必须先调用 `join_channel`」 | **已完成**：全仓已统一为 45 个工具 + 自动发现流程，手动抄频道号降为多画布兜底 |
-| R4 | MCP、CLI 端到端测试不在仓库，以后改坏了发现不了 | 入仓为 `scripts/test-e2e.mjs`（随机端口、模拟插件），新增 `npm test` 串起中继自测与端到端测试 |
+| ~~R4~~ ✅ | MCP、CLI 端到端测试不在仓库，以后改坏了发现不了 | **已完成**：已入仓为 [scripts/test-e2e.mjs](../scripts/test-e2e.mjs)（随机端口 + 模拟插件），`npm test` 串起中继自测与端到端测试 |
 | R5 | 版本号与 CHANGELOG 未更新 | 发版时升到 `0.3.0`，同步 `package.json`、`server.ts`、插件「关于」页、CHANGELOG、RELEASE-NOTES |
 
 ### P2：体验细节，可以顺手做
@@ -97,7 +97,7 @@
 
 | 顺序 | 任务 | 验收标准 |
 |---|---|---|
-| 1.1 | **R4** 端到端测试入仓，新增 `npm test` | 一条命令跑完中继自测 + MCP 场景 + CLI 场景，全部通过 |
+| 1.1 | ~~**R4**~~ ✅ 端到端测试入仓，新增 `npm test` | ✅ 已完成（`npm test` 一条命令跑通中继自测 + MCP/CLI 端到端测试） |
 | 1.2 | ~~**R3**~~ ✅ 文档口径对齐 | ✅ 已完成（全仓搜索无 44 工具 / 旧抄频道口径残留） |
 | 1.3 | R7–R9 体验细节（R6 已在 `eb0c110` 完成） | 对应用例加入 `npm test` |
 | 1.4 | **R5** 版本号与 CHANGELOG（发 `0.3.0`，见 D5） | 各处版本号一致，`npm pack --dry-run` 通过 |
