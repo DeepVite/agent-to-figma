@@ -6,13 +6,13 @@ Quick troubleshooting reference for agents operating the `agent-to-figma` bridge
 
 ## 1. Connection & Relay
 
-- **All commands time out (20–30s)**
+- **`NO_PEER` fast-fail or commands time out (20–30s)**
   - Almost always means **no plugin peer in that channel**.
-  - Check in order: (1) relay listening on `127.0.0.1:3055` (`FIGMA_RELAY_PORT`), (2) Figma Desktop open and `Agent to Figma` plugin running (not closed), (3) channel name matches the latest `joined channel "..."` entry in relay logs.
+  - Check in order: (1) relay listening on `127.0.0.1:3055` (`FIGMA_RELAY_PORT`), (2) Figma Desktop open and `Agent to Figma` plugin running (not closed), (3) call `list_channels` (or inspect `http://127.0.0.1:3055/channels` / plugin **Advanced Settings**) to verify the active channel ID.
 - **`Not connected to server` / `Socket error` on MCP startup**
   - Relay was not started before the MCP server. Start `npm run relay`; the MCP server auto-retries every 2s.
 - **Channel does not persist across tasks (e.g. WorkBuddy) or plugin reconnects**
-  - Some harnesses spawn a fresh MCP server per task; always call `join_channel` at the start of a new task.
+  - Some harnesses spawn a fresh MCP server per task. With a single open canvas, auto-discovery joins automatically; with multiple open canvases, call `list_channels` and `join_channel(<channel>)` at the start of each new task.
 - **Custom port requires 4 places to match**
   - (1) Relay: `FIGMA_RELAY_PORT=4000 npm run relay`
   - (2) Plugin UI port input

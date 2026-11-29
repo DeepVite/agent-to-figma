@@ -49,9 +49,10 @@ npm run relay
 
 ```text
 [relay] Agent to Figma relay listening on ws://127.0.0.1:3055
+[relay] HTTP: http://127.0.0.1:3055/channels
 ```
 
-建议把输出留在一个日志文件里，后面要找频道名：
+如需后台运行并留存排障日志：
 
 ```bash
 npm run relay > relay.log 2>&1 &
@@ -70,13 +71,10 @@ npm run relay > relay.log 2>&1 &
 
 > **运行与更新要求**：插件必须保持运行状态——窗口可折叠，但不要关闭；每次重开 Figma 后需要重新运行插件（导入 manifest 只是注册，不会自动启动）。每次 `git pull` 更新插件代码后，关闭插件窗口再重新运行（快捷键 `Ctrl + Alt + P` / `Cmd + Option + P`）即可加载新版，并在「关于」页确认版本号。Figma 桌面版全程保持打开，关掉即整条链路断开。
 
-连接成功后，中继日志会出现：
+连接成功后，插件会自动生成并加入频道（中继日志会记录 `joined channel "..."`）：
 
-```text
-[relay] joined channel "a1b2c3d4" (1 client(s))
-```
-
-这个频道名就是 Agent 要 join 的频道。
+- **只打开 1 个 Figma 文件（最常见）**：无需手动抄频道名，MCP 和 CLI（传 `auto`）会自动发现并连接。
+- **同时打开多个 Figma 文件**：先调 `list_channels` 查看各文档名与频道号（或点开插件面板里的「高级设置」查看频道号），再指定要连的频道。
 
 ## 6. 接入你的 MCP 客户端
 
@@ -108,11 +106,11 @@ npm run relay > relay.log 2>&1 &
 
 ## 7. 第一次握手
 
-在 MCP 客户端里按顺序：
+在 MCP 客户端里：
 
-1. `join_channel` → 填第 5 步日志里的频道名
-2. `get_document_info` → 返回页面列表 = 全链路通了
-3. `get_selection` → 选中画布上一个节点再看，能返回节点信息 = 读写都通
+- **单画布（推荐）**：直接调用 `get_document_info` — MCP 会自动发现并加入当前画布的频道，返回页面列表即表示全链路通了。
+- **多画布（同时开了多个 Figma 文件）**：先调用 `list_channels` 确认目标文档名与频道号 → 调用 `join_channel(<频道号>)` → 调用 `get_document_info`。
+- 再调用 `get_selection`：选中画布上一个节点再看，能返回节点信息 = 读写都通。
 
 ## 8. 试一句真实需求
 
@@ -127,10 +125,9 @@ npm run relay > relay.log 2>&1 &
 
 ## 9. 跑通验收清单
 
-- [ ] `netstat` 能看到 `127.0.0.1:3055` 在监听
-- [ ] 中继日志有 `joined channel "..."` 
-- [ ] 插件面板显示 Connected
-- [ ] `join_channel` 不报错
+- [ ] `netstat` 能看到 `127.0.0.1:3055` 在监听（或访问 `http://127.0.0.1:3055/channels` 有响应）
+- [ ] 插件面板显示已连接（Connected）并展示当前文档名
+- [ ] 单画布直接调 `get_document_info` 自动连接成功（多画布先 `list_channels` 再 `join_channel` 不报错）
 - [ ] `get_document_info` 返回多个页面（不是只有 1 个）
 - [ ] `get_selection` 能读到当前选中节点
 - [ ] 新建页面后，Figma 左侧页面列表真的多了一页
@@ -139,9 +136,10 @@ npm run relay > relay.log 2>&1 &
 
 | 现象 | 原因 |
 |---|---|
-| `join_channel` 成功但所有命令超时 | 频道里没有插件；频道名抄错；插件没点 Connect |
+| 报 `NO_PEER` 或所有命令超时 | 频道里没有在线插件（插件被关闭、未连接，或多画布下连错频道）；调 `list_channels` 核对在线画布 |
+| 提示检测到多个活跃画布、拒绝盲连 | 同时在多个 Figma 文件里运行了插件；先调 `list_channels` 确认目标文档名，再显式 `join_channel` |
 | `get_document_info` 只有 1 个页面 | 加载的不是本仓库的插件（旧插件不会加载全部页面） |
-| 插件面板显示 Connected 但命令全超时 | 可能有多个插件实例，join 到了另一个频道；看日志里最后一条 join |
+| 插件面板显示已连接但命令失败 | 可能有多个插件实例，join 到了另一个频道；调 `list_channels` 或看插件「高级设置」核对频道号 |
 | MCP server 启动刷 `Socket error` | 中继没起；先起中继，server 会自动重试 |
 | 导入插件时报 manifest 错误 | 选错文件；要选 `src/cursor_mcp_plugin/manifest.json` |
 | 更新代码后插件界面/版本没变化 | Figma 仍指向旧目录的 `manifest.json`，或未关闭旧插件窗口重跑；先在 `Plugins → Development` 移除旧条目再重新导入当前仓库的 `manifest.json`（见 [`PITFALLS.md`](PITFALLS.md) A23） |

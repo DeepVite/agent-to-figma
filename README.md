@@ -12,7 +12,7 @@
 
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![Node](https://img.shields.io/badge/node-%3E%3D18-brightgreen)
-![MCP tools](https://img.shields.io/badge/MCP_tools-44-7c3aed)
+![MCP tools](https://img.shields.io/badge/MCP_tools-45-7c3aed)
 ![Plugin commands](https://img.shields.io/badge/plugin_commands-45-0ea5e9)
 
 <a id="one-click-install"></a>
@@ -45,9 +45,9 @@ You are my installation assistant. Please install and configure Agent to Figma (
 5. Guide me through the Figma steps:
    Plugins → Development → Import plugin from manifest…
    Select src/cursor_mcp_plugin/manifest.json
-   Run "Agent to Figma" and tell me the channel name shown in the plugin.
-   Remind me: keep Figma Desktop open the whole time; the plugin window can be collapsed but must NOT be closed, and must be re-run after every Figma restart.
-6. In my chosen client, call join_channel(<channel>) and then get_document_info; once the page tree is returned, paste the result to me.
+   Run "Agent to Figma" (auto-connects to the relay).
+   Remind me: keep Figma Desktop open the whole time; the plugin window can be collapsed or hidden to the background, but must NOT be closed, and must be re-run after every Figma restart.
+6. In my chosen client, call get_document_info directly (single canvas auto-discovers the channel; if multiple Figma files are running the plugin, call list_channels, confirm the target document with me, then call join_channel(<channel>)); once the page tree is returned, paste the result to me.
 
 Safety boundaries: never commit or echo any token/secret; never bind the relay to 0.0.0.0; never modify configs of my other projects; never force push.
 ```
@@ -71,9 +71,9 @@ Safety boundaries: never commit or echo any token/secret; never bind the relay t
 5. 告诉我 Figma 里的下一步：
    Plugins → Development → Import plugin from manifest…
    选择 src/cursor_mcp_plugin/manifest.json
-   运行 Agent to Figma，把插件显示的频道名告诉我。
-   同时提醒我：Figma 桌面版要全程开着；插件窗口可以折叠但不要关闭，每次重开 Figma 后要重新运行插件。
-6. 用我选择的客户端调用 join_channel(频道名)，再调用 get_document_info；确认返回页面树后，把结果贴给我。
+   运行 Agent to Figma（插件会自动连接中继）。
+   同时提醒我：Figma 桌面版要全程开着；插件窗口可以折叠或隐藏到后台，但不要关闭，每次重开 Figma 后要重新运行插件。
+6. 用我选择的客户端直接调用 get_document_info（单画布会自动发现并加入频道；若同时打开了多个 Figma 文件，先调用 list_channels 向我确认目标文档，再调用 join_channel(频道名)）；确认返回页面树后，把结果贴给我。
 
 安全边界：不要提交或回显任何 token/密钥；不要把中继暴露到 0.0.0.0；不要改我其他项目的配置；不要 force push。
 ```
@@ -86,7 +86,7 @@ Agent to Figma connects Figma Desktop to your AI agent:
 
 - **Read**: page tree (all pages), nodes, text, styles, components, selections
 - **Write**: frames, rectangles, text, image fills, corner radius, batch text replacement, creating new pages
-- **44 MCP tools** + **45 plugin commands**; plugin commands not exposed in MCP (`create_page`, `scan_all_text`) are covered by the CLI
+- **45 MCP tools** (including `list_channels` + single-canvas auto-discovery) + **45 plugin commands**; plugin commands not exposed in MCP (`create_page`, `scan_all_text`) are covered by the CLI
 - **No Bun required** — Node.js >= 18 is all you need
 - Relay binds strictly to `127.0.0.1`; data never leaves your machine
 
@@ -103,7 +103,7 @@ Everything ultimately flows through one execution path: the Figma Plugin API. MC
 
 ```text
 AI Agent (Claude Code / Codex / Cursor / Trae / dsh / ZCode / WorkBuddy / Antigravity App & CLI)   Human / Script
-        │ MCP stdio (44 tools)                                                 │ Direct JSON
+        │ MCP stdio (45 tools)                                                 │ Direct JSON
         ▼                                                                      ▼
   MCP server (dist/server.js)                                        CLI (send-command.mjs)
         │                                                                      │
@@ -119,11 +119,11 @@ AI Agent (Claude Code / Codex / Cursor / Trae / dsh / ZCode / WorkBuddy / Antigr
                              Figma Document
 ```
 
-- **MCP server**: `src/talk_to_figma_mcp/server.ts`, 44 tools; `dist/` is prebuilt from current source
-- **CLI**: `node-relay/send-command.mjs` sends commands directly, covering plugin commands not exposed by MCP (`create_page`, `scan_all_text`) and serving as the shortest path to debug the bridge
-- **Node relay**: `node-relay/socket.mjs`, wire-compatible with upstream `src/socket.ts`
+- **MCP server**: `src/talk_to_figma_mcp/server.ts`, 45 tools (with single-canvas auto-discovery and `NO_PEER` self-heal); `dist/` is prebuilt from current source
+- **CLI**: `node-relay/send-command.mjs` sends commands directly (supports `auto` channel for single canvas), covering plugin commands not exposed by MCP (`create_page`, `scan_all_text`) and serving as the shortest path to debug the bridge
+- **Node relay**: `node-relay/socket.mjs`, wire-compatible with upstream `src/socket.ts` plus `/channels` discovery and `NO_PEER` fast-fail
 - **Figma plugin**: `src/cursor_mcp_plugin/`, the **only layer capable of modifying documents**, with multi-page scanning, page creation, batch text replacement, collapsible UI, and zh/EN toggle
-- **Context cost note**: while connected, the 44 MCP tool definitions (~7k tokens) remain in context on every turn. Disable the MCP server when you are not working on Figma tasks. The CLI has zero standing token cost.
+- **Context cost note**: while connected, the 45 MCP tool definitions (~7k tokens) remain in context on every turn. Disable the MCP server when you are not working on Figma tasks. The CLI has zero standing token cost.
 
 ## Manual Installation
 
@@ -170,7 +170,7 @@ Keep the relay running. Once the plugin connects, the relay logs the channel nam
 4. Run `Plugins → Development → Agent to Figma`
 5. Click **Connect** in the plugin panel (it also attempts to auto-connect on launch)
 
-The plugin generates and joins a channel; read the channel name from the plugin UI or relay logs. After pulling plugin updates (`git pull`), close the plugin window and re-run it (`Ctrl+Alt+P` / `Cmd+Option+P`), then check the version in the About tab.
+The plugin generates and joins a channel automatically. When only one Figma document is running the plugin, MCP and CLI (`auto`) discover it automatically — no manual channel copying required. If multiple documents are open, inspect active canvases with `list_channels` (or check the channel code under **Advanced Settings** in the plugin UI / relay logs). After pulling plugin updates (`git pull`), close the plugin window and re-run it (`Ctrl+Alt+P` / `Cmd+Option+P`), then check the version in the About tab.
 
 ### 3.5 Runtime Requirements (All 3 Components Must Stay Running)
 
@@ -242,8 +242,8 @@ Note: the npm package **only** runs the MCP server — it does **not** start the
 
 In your MCP client:
 
-1. Call `join_channel` with the channel name from step 2/3
-2. Call `get_document_info` — returning the page tree confirms the end-to-end pipeline works
+1. **Single open Figma file**: call `get_document_info` directly — the MCP server auto-discovers and joins the active plugin channel; returning the page tree confirms the end-to-end pipeline works
+2. **Multiple open Figma files**: call `list_channels` to view active document names and channel IDs, call `join_channel(<channel>)` for your target file, then call `get_document_info`
 
 ## Supported Clients
 
@@ -256,7 +256,7 @@ In your MCP client:
 | **dsh (DeepSeek Harness)** | `$DSH_HOME/profiles/<profile>/cordis.patch.yml` | ⚠️ 0.2.1-rc.5: MCP client entry not activated; CLI full-page write verified |
 | **ZCode** | `~/.zcode/cli/config.json` → `mcp.servers` | ✅ MCP tools loaded & `join_channel` passed; full-page write pending |
 | **WorkBuddy** | `~/.workbuddy/mcp.json` → `mcpServers` | ✅ WorkBuddy 5.6.2: MCP full-page write verified |
-| **Antigravity App** | `~/.gemini/config/mcp_config.json` → `mcpServers` | ✅ Antigravity App: MCP read/write + PNG export verified (44/44 tools) |
+| **Antigravity App** | `~/.gemini/config/mcp_config.json` → `mcpServers` | ✅ Antigravity App: MCP read/write + PNG export verified |
 | **Antigravity CLI (`agy`)** | `~/.gemini/config/mcp_config.json` → `mcpServers` | ✅ Antigravity CLI: MCP connection & end-to-end test verified (shared config; native `agy mcp add`) |
 
 Tests were performed on local Figma test files; no test pages or nodes are published with the repo. See [`docs/CLIENTS.md`](docs/CLIENTS.md) for per-harness paths, schemas, and notes.
@@ -285,29 +285,32 @@ Upstream requires Bun for the relay and hits several practical issues under Figm
 
 | Tool | Purpose |
 |---|---|
-| `join_channel` | Join the plugin's channel (must be called before any other tool) |
+| `list_channels` | List active Figma canvases (document name, page name, channel ID) on the relay |
+| `join_channel` | Join a specific plugin channel (optional for single canvas — auto-discovered; required when multiple canvases are open) |
 | `get_document_info` | Read the document page tree (all pages) |
 | `create_frame` / `create_rectangle` / `create_text` | Create canvas nodes |
 | `set_fill_color` / `set_corner_radius` | Style fills and corner radius |
 | `export_node_as_image` | Export PNG (base64) |
 | `set_focus` | Focus the Figma viewport on a node |
 
-See [`docs/AGENT-GUIDE.md`](docs/AGENT-GUIDE.md) for the complete 44-tool list.
+See [`docs/AGENT-GUIDE.md`](docs/AGENT-GUIDE.md) for the complete 45-tool list.
 
 ### CLI (Commands Not Exposed in MCP)
 
+Pass `auto` as the channel when only one Figma canvas is open, or an explicit `<channel>` ID when multiple canvases are open:
+
 ```bash
 # Create a new page and switch to it
-node node-relay/send-command.mjs <channel> create_page '{"name":"Draft"}'
+node node-relay/send-command.mjs auto create_page '{"name":"Draft"}'
 
 # Scan text across all pages (optional substring filter)
-node node-relay/send-command.mjs <channel> scan_all_text '{"contains":"example.com"}'
+node node-relay/send-command.mjs auto scan_all_text '{"contains":"example.com"}'
 
 # Cross-page batch replace (scan → update → rescan to verify)
-node node-relay/batch-replace.mjs <channel> "old text" "new text" [exclude]
+node node-relay/batch-replace.mjs auto "old text" "new text" [exclude]
 
 # Pass non-ASCII / special-character JSON via file to avoid Windows shell escaping issues
-node node-relay/send-command.mjs <channel> rename_node @params.json
+node node-relay/send-command.mjs auto rename_node @params.json
 ```
 
 ### Changing the Port
@@ -343,7 +346,7 @@ Check [`docs/PITFALLS.md`](docs/PITFALLS.md) (23 real-world pitfalls) and follow
 
 Current: **v0.2.1** (2026-11-22)
 
-- Full baseline: 44 MCP tools, 45 plugin commands, Node relay (no Bun), 9-harness config generator, unified MCP server name `agent-to-figma` (`mcp__agent-to-figma__*`)
+- Full baseline: 45 MCP tools (including `list_channels` & single-canvas auto-discovery), 45 plugin commands, Node relay (no Bun), 9-harness config generator, unified MCP server name `agent-to-figma` (`mcp__agent-to-figma__*`)
 - Added in v0.2.1: bundled self-contained Agent Skill (`skills/agent-to-figma/`, style presets later extracted to [`agent-to-figma-skills`](https://github.com/DeepVite/agent-to-figma-skills)); `npm run setup:skill -- --write` installer targeting `~/.agents/skills/agent-to-figma` (included in one-click install prompts); read-only Figma-to-Agent roadmap (`docs/ROADMAP-FIGMA-TO-AGENT.md`)
 - Added in v0.2.0: 3-mode Figma plugin UI (3-tab panel, `212×44` mini bar, silent background mode with bottom `Open Panel` bar + dual menu entries); Antigravity App & Antigravity CLI (`agy`) support; English-default README with bilingual summary & prompts; `FIGMA_RELAY_PORT` / `--port=` support in MCP server; P0/P1/P2 audit fixes & A23 troubleshooting (typography presets later moved to [`agent-to-figma-skills`](https://github.com/DeepVite/agent-to-figma-skills))
 - Verified: WorkBuddy (MCP), Trae CN (MCP), Antigravity App (MCP), Antigravity CLI (MCP), dsh (CLI fallback)
@@ -390,7 +393,7 @@ skills/
   agent-to-figma/        Bundled Agent Skill (SKILL.md + pitfalls reference; connectivity & safety only)
 src/cursor_mcp_plugin/   Patched Figma development plugin
 src/talk_to_figma_mcp/   MCP server TypeScript source
-dist/                    Prebuilt MCP server bundle (44 tools)
+dist/                    Prebuilt MCP server bundle (45 tools)
 docs/                    Guides, client setup, runbook, pitfalls, security
 examples/                Per-client config snippets & install prompts
 ```

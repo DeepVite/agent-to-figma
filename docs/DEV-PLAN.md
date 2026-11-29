@@ -32,7 +32,7 @@
 
 | # | 问题 | 修法 |
 |---|---|---|
-| R3 | 文档口径没跟上：README、[GETTING-STARTED.md](GETTING-STARTED.md)、[RUNBOOK.md](RUNBOOK.md)、`examples/*.md`（含 [one-click-install.md](../examples/one-click-install.md)）仍写「44 个工具」「从 relay.log 抄频道号」「必须先调用 `join_channel`」 | 统一改为 45 个工具 + 自动发现流程；手动抄频道号降为多画布时的兜底说明 |
+| ~~R3~~ ✅ | 文档口径没跟上：README、[GETTING-STARTED.md](GETTING-STARTED.md)、[RUNBOOK.md](RUNBOOK.md)、`examples/*.md`（含 [one-click-install.md](../examples/one-click-install.md)）仍写「44 个工具」「从 relay.log 抄频道号」「必须先调用 `join_channel`」 | **已完成**：全仓已统一为 45 个工具 + 自动发现流程，手动抄频道号降为多画布兜底 |
 | R4 | MCP、CLI 端到端测试不在仓库，以后改坏了发现不了 | 入仓为 `scripts/test-e2e.mjs`（随机端口、模拟插件），新增 `npm test` 串起中继自测与端到端测试 |
 | R5 | 版本号与 CHANGELOG 未更新 | 发版时升到 `0.3.0`，同步 `package.json`、`server.ts`、插件「关于」页、CHANGELOG、RELEASE-NOTES |
 
@@ -98,7 +98,7 @@
 | 顺序 | 任务 | 验收标准 |
 |---|---|---|
 | 1.1 | **R4** 端到端测试入仓，新增 `npm test` | 一条命令跑完中继自测 + MCP 场景 + CLI 场景，全部通过 |
-| 1.2 | **R3** 文档口径对齐 | 全仓搜索「44 个工具 / 44 MCP / relay.log 抄频道」无残留（`README.upstream.md`、旧版 RELEASE-NOTES 除外） |
+| 1.2 | ~~**R3**~~ ✅ 文档口径对齐 | ✅ 已完成（全仓搜索无 44 工具 / 旧抄频道口径残留） |
 | 1.3 | R7–R9 体验细节（R6 已在 `eb0c110` 完成） | 对应用例加入 `npm test` |
 | 1.4 | **R5** 版本号与 CHANGELOG（发 `0.3.0`，见 D5） | 各处版本号一致，`npm pack --dry-run` 通过 |
 

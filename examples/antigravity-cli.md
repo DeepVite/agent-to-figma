@@ -27,5 +27,4 @@ agy mcp list
 
 1. 确认中继已运行（`npm run relay`）
 2. 在 Figma 桌面版运行 **Agent to Figma** 插件（支持常规面板或静默连接）
-3. 在 `agy` 会话里调用 `join_channel`，填中继日志或插件提示中的频道名
-4. 调用 `get_document_info` 验证
+3. 在 `agy` 会话里直接调用 `get_document_info` 验证（单画布自动发现并连入；若同时打开多个 Figma 文件，先调用 `list_channels` 确认目标文档名，再调用 `join_channel(<频道>)`）

@@ -24,15 +24,11 @@
 
 ## A4 · 插件每次连接都换随机频道名
 
-- **症状**：`join_channel("abc123")` 成功但 `get_document_info` 超时。
-- **根因**：插件用随机频道（不是固定 `abc123`），频道名只在中继日志里。
-- **修法**：始终从日志取：
-
-  ```bash
-  grep -o 'joined channel "[^"]*"' relay.log | tail -1
-  ```
-
-  不要硬编码，也不要让用户手抄。
+- **症状**：手填旧频道号（如 `join_channel("abc123")`）后命令报 `NO_PEER` 或超时。
+- **根因**：插件每次启动都会生成新的随机频道名，不能硬编码。
+- **修法**：
+  - **单画布**：直接调用 MCP 工具（如 `get_document_info`）或 CLI 传 `auto`，系统会通过中继自动发现当前活跃频道，无需手动抄频道号。
+  - **多画布**：调用 `list_channels`（或查 `http://127.0.0.1:3055/channels`、点开插件「高级设置」查看），确认目标文档名后再显式 `join_channel(<频道>)`；不要硬编码或猜测。
 
 ## A5 · 中继是先决条件，且会随宿主进程退出
 
@@ -78,11 +74,11 @@
 - 信封：外层 `{id, type, channel, message}`，内层 `message: {id, command, params}`；
   插件回包是 `message: {id, result}` 或 `{id, error, result:{}}`。
 
-## A11 · 单次工具调用 30 秒超时
+## A11 · 命令报 `NO_PEER` 或 30 秒超时
 
-- **症状**：长时间无返回。
-- **根因**：几乎都是「频道内无对端」。
-- **修法**：先看中继日志有没有 `broadcast to ...`，再判是频道问题、插件没运行还是命令本身慢。
+- **症状**：调用返回 `NO_PEER` 快速失败，或长时间无返回（30 秒超时）。
+- **根因**：几乎都是「目标频道内无在线插件」（插件被关闭、切文件重开换号，或连错频道）。当前版本中继在无对端时会直接快速返回 `NO_PEER`；若仍出现 30 秒超时，通常是命令本身耗时过长或运行了旧版中继。
+- **修法**：先调 `list_channels`（或查 `http://127.0.0.1:3055/channels`）确认在线画布与频道，再核对插件是否在运行。
 
 ## A12 · 字体
 
@@ -143,10 +139,10 @@
 ## A19 · WorkBuddy 每个新任务重开 MCP 进程，频道不跨轮次（2026-11-20）
 
 - **症状**：上一个任务里 `join_channel` 成功、`get_document_info` 正常；在同一会话里发第二个任务，
-  第一条 `create_frame` 直接报 `Must join a channel before sending commands`。
+  旧版第一条写操作直接报 `Must join a channel before sending commands`。
 - **根因**：WorkBuddy 的任务轮次会重建 MCP server 进程，上一轮的 WebSocket join 状态不会继承。
-- **修法**：**每个新任务的第一条 Figma 命令前都先 `join_channel`**；不要把「上一轮已 join」当前提。
-  其它 harness 如果每次会话都重开 server（而不是长驻），行为相同。
+- **修法**：单画布场景下当前版本会自动发现并重新加入频道；**同时打开多个 Figma 文件时**，每个新任务仍需先 `list_channels` 确认目标文档并重新 `join_channel`，不要把「上一轮已 join」当前提。
+  其它每次会话重开 server 的 harness 行为相同。
 - 已实测：join → `get_document_info`（只读）→ `create_frame`（15:949）→ `delete_node` → 复核节点数回到原状。
 
 ## A20 · Trae / Trae CN 的 MCP 配置不是 Claude 兼容路径（2026-11-20）

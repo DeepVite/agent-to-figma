@@ -32,17 +32,17 @@
 | 对比维度 | `Agent to Figma`（官方 Figma 桌面版） | **OpenFigma / OpenPencil Cloud** | 评估结论 |
 |---|---|---|---|
 | **文件与画布模型** | Figma 内部场景图（Page / Frame / Text / Auto Layout / Fill / Radius） | **原生兼容 `.fig`**（开源 `scene-graph` + `fig` + `kiwi` 编解码） | ✅ 画布模型高度兼容，可按需复用 `agent-to-figma-skills` 中的可选视觉预设 |
-| **画布操作引擎** | 依赖运行中的 Figma Desktop + Plugin API（44 个原子 MCP 工具串行拼装） | **无头开源 CLI 引擎（`@open-pencil/cli`）**：内置 `info` / `tree` / `pages` / `find` / `query` / `node` / `tokens` / `variables` / `diff` / `lint` / `export` / `import` / `eval`（支持 `--json` 与 `figma.*` API） | 🌟 无需桌面客户端、无需插件和中继 |
+| **画布操作引擎** | 依赖运行中的 Figma Desktop + Plugin API（45 个原子 MCP 工具串行拼装） | **无头开源 CLI 引擎（`@open-pencil/cli`）**：内置 `info` / `tree` / `pages` / `find` / `query` / `node` / `tokens` / `variables` / `diff` / `lint` / `export` / `import` / `eval`（支持 `--json` 与 `figma.*` API） | 🌟 无需桌面客户端、无需插件和中继 |
 | **前端代码双向能力** | 无原生 HTML/Tailwind 转原生图层能力 | **内置两套前端代码引擎**：<br>① **`@open-pencil/html-engine`**（Rust Blitz / Stylo / Taffy / Parley 编译为 WASM）：无头按真实浏览器规则布局 **HTML / CSS / Tailwind**，直接转为**原生可编辑 `.fig` 图层**（非 iframe 死图）；<br>② **`@open-pencil/design-jsx`**：声明式 JSX 画布语法（`<Frame>` / `<Text markdown>` / `<Sticky>` / `<Connector>` / `defineVars` / 可交互控件 / `replace_id` 原地增量更新）；<br>③ **`export` 反向导出**：支持导出 PNG / SVG / PDF / JSX / HTML | 🌟 AI 可直接用最擅长的 **HTML/Tailwind 或 Design JSX 作为中间语言**，1 条命令生成整页原生图层 |
 | **云端同步与权限** | 受官方套餐、席位费、REST/MCP 月限流、`Can view` 禁止跑插件限制 | **自主掌控 REST API + 个人令牌（PAT）**：文档读写、分离图片拉取与上传（`/images/links`、`/images`、`/images/commit`）、版本乐观锁（`baseRevisionId`，冲突返回 `409 revision_conflict`） | 🌟 0 席位费、0 官方限流、研发只读天然无阻 |
-| **交互协议选择** | MCP 为主 + CLI 补齐 `create_page` / `scan_all_text` | **CLI + Skill 优于 44 工具 MCP**：0 常驻上下文成本（省去 ~7k tokens/轮）、1 次执行整段脚本或整份 HTML、兼容所有带终端的 Agent 客户端 | ✅ 首选 **纯 CLI + Skill**，不强制走 MCP |
+| **交互协议选择** | MCP 为主 + CLI 补齐 `create_page` / `scan_all_text` | **CLI + Skill 优于 45 工具 MCP**：0 常驻上下文成本（省去 ~7k tokens/轮）、1 次执行整段脚本或整份 HTML、兼容所有带终端的 Agent 客户端 | ✅ 首选 **纯 CLI + Skill**，不强制走 MCP |
 
 ### 2.3 奥卡姆剃刀：明确砍掉 3 个「多余实体」
 1. **不将 OpenFigma 引擎并入 `agent-to-figma` 仓库**：
    - `agent-to-figma` 保持轻巧（纯 Node、零重依赖、包体 < 200KB），专注官方 Figma 桌面版；
    - OpenPencil 渲染/无头编辑引擎约 146MB 且强绑定云端存储与账号体系，应作为独立项目或随 OpenFigma CLI 仓库演进；
    - **共享层保持极简**：底层工具仓只负责写入能力本身；可选的视觉/模板预设统一沉淀在独立仓库 [`agent-to-figma-skills`](https://github.com/DeepVite/agent-to-figma-skills)，并共享 **`~/.agents/skills/`** 全局 Skill 范式。
-2. **不重复开发 44 工具的 OpenFigma MCP Server**：
+2. **不重复开发 45 工具的 OpenFigma MCP Server**：
    - `@open-pencil/cli` 已有完整读写与导出命令（且上游本身自带 `@open-pencil/mcp` 用于连本地应用）；面对云端文档场景，薄封装 CLI + Skill 在速度、Token 成本和跨客户端兼容性上全面占优。
 3. **第一阶段不做「AI 实时推送到在线协作房间」**：
    - 实时协作房间涉及多写者同步与快照膨胀风险；第一阶段严格采用「拉取 → 本地无头编辑/新建隔离页 → 乐观锁提交新版本 → 浏览器刷新查看」的不可变版本流，安全且随时可回滚。

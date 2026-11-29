@@ -83,7 +83,8 @@ scan_text_nodes(nodeId)      // 某个子树里的所有文本
 ### 2.3 写之前先建独立页面
 
 ```bash
-node node-relay/send-command.mjs <channel> create_page '{"name":"Agent Draft"}'
+# 单画布直接传 auto；同时打开多个文件时传具体频道号
+node node-relay/send-command.mjs auto create_page '{"name":"Agent Draft"}'
 ```
 
 返回 `{ id, name, currentPage }`。**不要跳过这一步直接在用户页面上写。**
@@ -121,11 +122,11 @@ set_selections(nodeIds)
 ## 3. 跨页批量改文案
 
 ```bash
-# 1. 先看分布
-node node-relay/send-command.mjs <channel> scan_all_text '{"contains":"old.example.com"}'
+# 1. 先看分布（单画布用 auto，多画布传具体频道号）
+node node-relay/send-command.mjs auto scan_all_text '{"contains":"old.example.com"}'
 
 # 2. 批量替换（自动复扫）
-node node-relay/batch-replace.mjs <channel> "old.example.com" "new.example.com"
+node node-relay/batch-replace.mjs auto "old.example.com" "new.example.com"
 
 # 3. 脚本输出里确认 "Remaining matches: 0"
 ```
@@ -143,7 +144,7 @@ node node-relay/batch-replace.mjs <channel> "old.example.com" "new.example.com"
 1. **不在用户已有内容的页面上直接写**——先 `create_page`
 2. **删除/覆盖前确认**——`delete_node`、`delete_multiple_nodes`、`set_text_content` 都可能破坏用户内容
 3. **改已有节点前先 `get_node_info`**——确认 id 和类型
-4. **不猜频道名**——只从中继日志取
+4. **不猜频道名**——单画布走自动发现，多画布只从 `list_channels` / 插件「高级设置」/ 中继日志取
 5. **多个插件实例时先问用户**——每个实例一个频道，join 错就操作错文件
 6. **不伪造能力**——没有 shell 就说 `create_page`/`scan_all_text` 不可用
 

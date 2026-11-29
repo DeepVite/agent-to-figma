@@ -22,5 +22,5 @@ claude mcp add agent-to-figma -- node /absolute/path/to/agent-to-figma/dist/serv
 启动后：
 
 1. 确认中继已运行（`npm run relay`）
-2. 在 Claude Code 里调用 `join_channel`，填中继日志里的频道名
-3. 调用 `get_document_info` 验证
+2. 在 Figma 桌面版运行 **Agent to Figma** 插件
+3. 在 Claude Code 里直接调用 `get_document_info` 验证（单画布自动发现并连入；若同时打开多个 Figma 文件，先调用 `list_channels` 确认目标文档名，再调用 `join_channel(<频道>)`）
