@@ -1,4 +1,4 @@
-# 研发计划（2026-11-23 起 · 最后刷新 2026-11-29）
+# 研发计划（2026-11-23 起 · 最后刷新 2026-12-10）
 
 > 项目定位（2026-11-23 用户确认）：**agent-to-figma 是纯粹的连通桥**——负责让 Agent 稳定、安全地读写 Figma，**不对生成内容的版式与质量负责**。样式/模板类能力已移出主仓至独立仓库 [agent-to-figma-skills](https://github.com/DeepVite/agent-to-figma-skills)（待办 0006 ✅ 已完成）。
 >
@@ -10,12 +10,12 @@
 
 | 项 | 状态 |
 |---|---|
-| 分支 | `main`（`eb0c110` 及之前已推送至 `origin/main`；本地领先 `origin/main` 含 `.gitignore` 清理等后续本地提交） |
+| 分支 | `main`（已同步至 `origin/main` 并发布 `v0.2.5`） |
 | 开工前基准 | `c6391ad` |
-| 已提交 | `8797fa0` 插件 UI → `6538279` 中继 → `a346b07` MCP 自动发现与自愈 → `43d0cab` CLI `auto` 与文档 → `0452baa` 研发计划 → `04ed5f9` 样式/模板外迁（0006 ✅）→ `eb0c110` 插件 UI 重构 V0.2.5 与暗色滚动条（R6 ✅）→ `0c98ac6` 忽略本地 `待办事项/` 与 `_recycle/` |
-| 自动化测试 | `npm test` 一键串跑 `node-relay/test-relay.mjs`（8/8）与 `scripts/test-e2e.mjs`（MCP + CLI 端到端，随机端口隔离），全部通过（R4 ✅） |
-| 真机验收 | **未做**（Figma 桌面版、真实插件尚未跑过 0001 新代码与 V0.2.5 新 UI） |
-| 版本号 | `package.json` / `server.ts` 仍是 `0.2.1`，`ui.html` 界面显示 `V0.2.5`，`CHANGELOG.md` 变更停在 `[Unreleased]`（待 R5 统一拉齐） |
+| 已提交 | `8797fa0` 插件 UI → `6538279` 中继 → `a346b07` MCP 自动发现与自愈 → `43d0cab` CLI `auto` 与文档 → `0452baa` 研发计划 → `04ed5f9` 样式/模板外迁（0006 ✅）→ `eb0c110` 插件 UI 重构 V0.2.5 与暗色滚动条（R6 ✅）→ `0c98ac6` 忽略本地目录 → `1667d14` 计划基线 → `86fd76f` 文档对齐（R3 ✅）→ `bc3e485` 自动测试（R4 ✅）→ `d0022ec` 防跨文件误写与边界修补（R2/R7–R9 ✅）→ `v0.2.5` 版本收口发版（R5 ✅） |
+| 自动化测试 | `npm test` 一键串跑 `node-relay/test-relay.mjs`（8/8）与 `scripts/test-e2e.mjs`（MCP + CLI 端到端，随机端口隔离，共 12/12），全部通过（R4 ✅） |
+| 真机验收 | **未做**（Figma 桌面版、真实插件尚未跑过 0001 新代码与 V0.2.5 新 UI；计划随 R1 一并完成并发布 `v0.3.0`） |
+| 版本号 | 已统一拉齐至 **`0.2.5`**（`package.json`、`src/talk_to_figma_mcp/package.json`、`server.ts`/`dist/`、`ui.html`、`README.md`、`CHANGELOG.md`、`docs/RELEASE-NOTES-v0.2.5.md`）；完成阶段 0 后发布 `0.3.0` |
 
 ---
 
@@ -34,7 +34,7 @@
 |---|---|---|
 | ~~R3~~ ✅ | 文档口径没跟上：README、[GETTING-STARTED.md](GETTING-STARTED.md)、[RUNBOOK.md](RUNBOOK.md)、`examples/*.md`（含 [one-click-install.md](../examples/one-click-install.md)）仍写「44 个工具」「从 relay.log 抄频道号」「必须先调用 `join_channel`」 | **已完成**：全仓已统一为 45 个工具 + 自动发现流程，手动抄频道号降为多画布兜底 |
 | ~~R4~~ ✅ | MCP、CLI 端到端测试不在仓库，以后改坏了发现不了 | **已完成**：已入仓为 [scripts/test-e2e.mjs](../scripts/test-e2e.mjs)（随机端口 + 模拟插件），`npm test` 串起中继自测与端到端测试 |
-| R5 | 版本号与 CHANGELOG 未更新 | 发版时升到 `0.3.0`，同步 `package.json`、`server.ts`、插件「关于」页、CHANGELOG、RELEASE-NOTES |
+| ~~R5~~ ✅ | 版本号与 CHANGELOG 未更新 | **已完成（`v0.2.5`）**：已同步统一 `package.json`、`src/talk_to_figma_mcp/package.json`、`server.ts`/`dist/`、`ui.html`、`README.md`、`CHANGELOG.md`、`docs/RELEASE-NOTES-v0.2.5.md` 并发布 GitHub Release（阶段 0 完成后再发 `0.3.0`） |
 
 ### P2：体验细节，可以顺手做
 
@@ -100,7 +100,7 @@
 | 1.1 | ~~**R4**~~ ✅ 端到端测试入仓，新增 `npm test` | ✅ 已完成（`npm test` 一条命令跑通中继自测 + MCP/CLI 端到端测试） |
 | 1.2 | ~~**R3**~~ ✅ 文档口径对齐 | ✅ 已完成（全仓搜索无 44 工具 / 旧抄频道口径残留） |
 | 1.3 | ~~R7–R9~~ ✅ 体验细节（R6 已在 `eb0c110` 完成） | ✅ 已完成并加入 `npm test` 回归用例 |
-| 1.4 | **R5** 版本号与 CHANGELOG（发 `0.3.0`，见 D5） | 各处版本号一致，`npm pack --dry-run` 通过 |
+| 1.4 | ~~**R5**~~ ✅ 版本号与 CHANGELOG 收口（`v0.2.5`） | ✅ 已完成（各处版本号对齐 `0.2.5`，`npm test` 与 `npm pack --dry-run` 通过，已发 GitHub Release `v0.2.5`；阶段 0 完成后再发 `0.3.0`） |
 
 ### 阶段 2：样式/模板类 Skill 外迁（0006）— ✅ 已完成
 
@@ -135,5 +135,5 @@
 | D2 | 中继防网页访问的方式 | A. 按来源拦截：拒绝网页，放行本机程序与 Figma 插件<br>B. 加访问令牌：插件、MCP、CLI 都要配置令牌，更安全但更麻烦 | 推荐 **A**（待 R1 执行前确认） |
 | D3 | Skill 拆分力度 | A. 主仓保留精简的连通/安全/排障 Skill，只外迁样式模板<br>B. Skill 整体外迁，主仓不带任何 Skill | ✅ 已定 **A**（已落地 `04ed5f9`） |
 | D4 | 独立仓库的名字与公开/私有 | — | ✅ 已定 **公开仓库 `DeepVite/agent-to-figma-skills`** |
-| D5 | 发版节奏 | 阶段 0、1 与已完成的阶段 2（0006）及 V0.2.5 UI 合并统一发 `0.3.0` | 推荐 **`0.3.0`**（待 R5 拍板） |
+| D5 | 发版节奏 | 先按现有已完成内容统一拉齐发布 `v0.2.5`；阶段 0（R1 门禁 + 真机验收）完成后再发 `v0.3.0` | ✅ 已定（2026-12-10 已发 `v0.2.5`） |
 | D6 | `待办事项/` 是否纳入 git | A. 纳入，待办改动可回滚<br>B. 加进 `.gitignore`，保持仅本地 | ✅ 已定 **B**（已落地 `0c98ac6`） |

@@ -1,6 +1,17 @@
 # Changelog
 
-## [Unreleased]
+## 0.2.5 — 2026-12-10
+
+插件 UI V0.2.5 重设计、频道自动发现与防跨文件误写保护、样式模板外迁独立仓库，以及隔离端口 E2E 自动化测试套件入仓。
+
+### Added
+
+- **频道自动发现与零拷贝握手**：
+  - 中继（`node-relay/socket.mjs`）新增 `GET /channels` 与 WebSocket `list_channels`，插件自动上报角色与文档/页面元数据，无插件对端时立即返回 `NO_PEER` 快速失败（告别 30 秒盲等超时）。
+  - MCP Server（`src/talk_to_figma_mcp/server.ts` / `dist/`）新增 `list_channels` 工具（工具总数增至 **45**）：单画布自动发现并连入、多画布拒绝盲猜并列出活跃文档供确认；首次非发现类工具一次性提示已自动连接的文档名（R7），`get_document_info` 实时同步当前页名（R9）。
+  - CLI 工具 `node-relay/send-command.mjs` 与 `node-relay/batch-replace.mjs` 新增 `auto` 频道参数。
+- **隔离端口自动化测试套件（R4）**：新增 `scripts/test-e2e.mjs` 与 `npm test` 脚本，动态分配随机本地端口串跑中继协议自测与真实 `dist/server.js` MCP + CLI 端到端用例（12/12 覆盖，不干扰正在运行的 3055 端口）。
+- **规划与路线图文档**：新增 `docs/DEV-PLAN.md`（审查结论与分阶段研发计划）及 `docs/ROADMAP-OPENFIGMA.md`（自托管 OpenFigma 适配评估）。
 
 ### Changed
 
@@ -8,11 +19,24 @@
   - 全局暗色细滚动条（隐藏 Windows 默认灰白轨道与上下箭头）。
   - 三个 Tab 重构为 **「连接状态」/「快捷指令」/「关于」**：首屏弱化端口与频道号（折叠进「高级设置」），突出「前往『快捷指令』复制提示词 →」、4 步「使用流程」及去重后的 3 条「注意事项」（明确只负责写入能力本身，不涉及内容/布局/质量/视觉/文案）。
   - 「快捷指令」按连接态自动推荐展开（6 张手风琴：`首次接入` / `冷启动（启动中继）` / `热启动（断后重连）` / `开始干活` / `异常排查（含 GitHub 版本对比）` / `退出指令（关闭后台中继）`）。
+  - 手动点「断开」后显示独立红色状态「已手动断开，点击连接恢复」，不再误报「请先启动中继」（R6）。
 - **样式 / 模板类 Skill 与文档外迁至独立仓库 [`agent-to-figma-skills`](https://github.com/DeepVite/agent-to-figma-skills)**：
   - 主仓回归「只负责写入能力本身（连通、安全红线、排障）」的纯工具定位，不再强制引导或捆绑固定排版样式。
   - 移除主仓内的 `skills/agent-to-figma/references/style-a.md`、`skills/agent-to-figma/references/style-b.md` 与 `docs/TYPOGRAPHY-PRESETS.md`，对应内容以严格可选（Opt-in）的 `figma-spec-presets` Skill 形式迁入 `agent-to-figma-skills`。
   - 精简 `skills/agent-to-figma/SKILL.md`、`README.md`、`docs/AGENT-GUIDE.md`、`docs/GETTING-STARTED.md`、`examples/one-click-install.md`、`docs/ROADMAP-OPENFIGMA.md` 与 `NOTICE.md`，统一改为指向独立仓库 `agent-to-figma-skills`。
   - **升级提示**：此前通过 `npm run setup:skill -- --write` 在 `~/.agents/skills/agent-to-figma` 安装过旧版 Skill 的用户，重跑一次 `npm run setup:skill -- --write` 即可自动备份并清掉旧模板文件。
+- **全仓文档与示例口径统一（R3）**：12 份文档、示例提示词与 `skills/agent-to-figma/references/pitfalls.md` 全部对齐至 **45 个 MCP 工具**与自动发现流程，手动复制频道号降为多画布兜底说明。
+- **仓库与版本收口（R5）**：`.gitignore` 忽略本地 `待办事项/` 与 `_recycle/`；统一 `package.json`、`src/talk_to_figma_mcp/package.json`、`server.ts`（并重建 `dist/`）、`README.md` 与插件「关于」页版本号为 `0.2.5`。
+
+### Fixed
+
+- **防跨文件静默误写（R2）**：插件关闭重开触发 `NO_PEER` 自愈时，仅当原画布与新画布文档名均已知且完全一致时静默切换并重试；文档名不同或未知时拒绝切换、阻止写入并提示用户确认。
+- **旧版无身份客户端兜底收敛（R8）**：MCP 与 CLI 仅在中继中不存在任何带身份标记（`plugin`/`mcp`/`cli`）的客户端时启用旧版兼容兜底，避免残留旧进程被误判为活跃画布。
+
+### Verified
+
+- `npm run build`（CJS + ESM + DTS）与 `npm test`（中继协议自测 + MCP/CLI 端到端测试 **12/12 通过**）
+- 插件 V0.2.5 新 UI 经浏览器三态交互预览验收；Figma Desktop 真机联合验收与中继来源/Host 门禁（R1）计划在 `v0.3.0` 完成
 
 ## 0.2.1 — 2026-11-22
 
