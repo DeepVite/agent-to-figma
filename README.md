@@ -344,23 +344,24 @@ Check [`docs/PITFALLS.md`](docs/PITFALLS.md) (23 real-world pitfalls) and follow
 
 ## Version & Milestone
 
-Current: **v0.2.5** (2026-12-10)
+Current: **v0.2.6** (2026-12-11)
 
 - Full baseline: 45 MCP tools (including `list_channels` & single-canvas auto-discovery), 45 plugin commands, Node relay (no Bun), 9-harness config generator, unified MCP server name `agent-to-figma` (`mcp__agent-to-figma__*`)
+- Added in v0.2.6: in-plugin GitHub release version check (silent one-time check on launch + manual "Check for Updates" button in About, dual-source fallback `api.github.com` → `raw.githubusercontent.com`, zero telemetry); compact update banner with one-click "Copy Upgrade Prompt" for your Agent and "View Release Notes" link + About tab indicator dot; fixed Figma Desktop dark scrollbar gutter by pinning topbar/tabs and styling `#1e1e1e` scrollbar tracks
 - Added in v0.2.5: plugin UI V0.2.5 redesign (`连接状态` / `快捷指令` / `关于`, dark slim scrollbars, 6-scenario auto-recommended quick prompts, collapsible advanced settings, distinct manual-disconnect state); zero-copy channel auto-discovery (`GET /channels`, `list_channels`, single-canvas auto-join, multi-canvas confirmation, CLI `auto` channel, `NO_PEER` fast-fail & same-document-only self-heal); style/template presets extracted to [`agent-to-figma-skills`](https://github.com/DeepVite/agent-to-figma-skills) so this repo stays a pure connectivity bridge; isolated-port `npm test` E2E test suite (12/12 passing); full docs alignment for 45 tools
 - Added in v0.2.1: bundled self-contained Agent Skill (`skills/agent-to-figma/`, style presets later extracted to [`agent-to-figma-skills`](https://github.com/DeepVite/agent-to-figma-skills)); `npm run setup:skill -- --write` installer targeting `~/.agents/skills/agent-to-figma` (included in one-click install prompts); read-only Figma-to-Agent roadmap (`docs/ROADMAP-FIGMA-TO-AGENT.md`)
 - Added in v0.2.0: 3-mode Figma plugin UI (3-tab panel, `212×44` mini bar, silent background mode with bottom `Open Panel` bar + dual menu entries); Antigravity App & Antigravity CLI (`agy`) support; English-default README with bilingual summary & prompts; `FIGMA_RELAY_PORT` / `--port=` support in MCP server; P0/P1/P2 audit fixes & A23 troubleshooting (typography presets later moved to [`agent-to-figma-skills`](https://github.com/DeepVite/agent-to-figma-skills))
-- Verified: automated `npm test` (12/12 relay + MCP + CLI E2E); prior Figma Desktop live runs on WorkBuddy (MCP), Trae CN (MCP), Antigravity App (MCP), Antigravity CLI (MCP), dsh (CLI fallback)
+- Verified: live Figma Desktop verification of plugin UI, dark scrollbar fix, and GitHub version check (outdated + up-to-date states); automated `npm test` (12/12 relay + MCP + CLI E2E); prior Figma Desktop live runs on WorkBuddy (MCP), Trae CN (MCP), Antigravity App (MCP), Antigravity CLI (MCP), dsh (CLI fallback)
 
 Known limitations:
 
-- v0.2.5 plugin UI and channel auto-discovery have passed automated E2E and browser preview checks, with live Figma Desktop sign-off and relay Origin/Host hardening (R1) scheduled for `v0.3.0`
+- Full live Figma Desktop sign-off for channel auto-discovery (`0001`) and relay Origin/Host hardening (R1) are scheduled for `v0.3.0`
 - Claude Code, Codex, and Cursor have not yet undergone E2E write testing
 - dsh 0.2.1-rc.5 does not register MCP tools from `dsh-mcp-client`; use the CLI fallback
 - No official Figma Desktop for Linux
 - Relay has no authentication; strictly for local loopback use
 
-See [`CHANGELOG.md`](CHANGELOG.md), [`docs/RELEASE-NOTES-v0.2.5.md`](docs/RELEASE-NOTES-v0.2.5.md), [`docs/RELEASE-NOTES-v0.2.1.md`](docs/RELEASE-NOTES-v0.2.1.md), [`docs/RELEASE-NOTES-v0.2.0.md`](docs/RELEASE-NOTES-v0.2.0.md), [`docs/RELEASE-NOTES-v0.1.1.md`](docs/RELEASE-NOTES-v0.1.1.md), and [`docs/RELEASE-NOTES-v0.1.0.md`](docs/RELEASE-NOTES-v0.1.0.md).
+See [`CHANGELOG.md`](CHANGELOG.md), [`docs/RELEASE-NOTES-v0.2.6.md`](docs/RELEASE-NOTES-v0.2.6.md), [`docs/RELEASE-NOTES-v0.2.5.md`](docs/RELEASE-NOTES-v0.2.5.md), [`docs/RELEASE-NOTES-v0.2.1.md`](docs/RELEASE-NOTES-v0.2.1.md), [`docs/RELEASE-NOTES-v0.2.0.md`](docs/RELEASE-NOTES-v0.2.0.md), [`docs/RELEASE-NOTES-v0.1.1.md`](docs/RELEASE-NOTES-v0.1.1.md), and [`docs/RELEASE-NOTES-v0.1.0.md`](docs/RELEASE-NOTES-v0.1.0.md).
 
 ## Documentation
 

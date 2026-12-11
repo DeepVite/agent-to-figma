@@ -58,7 +58,7 @@ var inFlightAutoJoin = null;
 var pendingAutoJoinNotice = null;
 var server = new import_mcp.McpServer({
   name: "agent-to-figma",
-  version: "0.2.5"
+  version: "0.2.6"
 });
 var originalRegisterTool = server.tool.bind(server);
 server.tool = (...toolArgs) => {

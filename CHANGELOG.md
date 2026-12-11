@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.2.6 — 2026-12-11
+
+插件新增 GitHub 版本自动/手动检测与一键升级提示，并彻底修复 Windows Figma Desktop 外层白底滚动条问题。
+
+### Added
+
+- **插件内版本检测与升级提示（`src/cursor_mcp_plugin/ui.html`、`manifest.json`）**：
+  - 打开插件后延迟 0.6s 静默检测一次最新版本（不阻塞 WebSocket 连接）；「关于」页提供版本号状态胶囊（`检查中…` / `已是最新` / `有新版 V...` / `检查失败`）及手动**「检查更新」**按钮。
+  - 检测到新版本时，「连接状态」页顶部弹出紧凑蓝色更新条（含**「复制升级指令」**发给 Agent 一键安全拉取升级、**「查看更新内容」**直达 Release 页、`×` 本次会话关闭）且「关于」Tab 显示蓝点提示；已是最新或断网时首屏零打扰。
+  - 双源高可用拉取：优先请求 `https://api.github.com/repos/DeepVite/agent-to-figma/releases/latest`，遇到共享出口 IP 限流或异常时自动兜底读取 `https://raw.githubusercontent.com/DeepVite/agent-to-figma/main/package.json`；6 秒超时保护，外链严格校验仅允许指向本仓库，零用户数据上报。
+  - 「异常排查」提示词快照附带当前插件版本号，中英双语全量同步；设计稿 `design/plugin-ui-mockup.html` 同步新增 `🔵 有新版 / ✅ 已最新 / ⚠️ 检查失败` 状态预览。
+
+### Fixed
+
+- **彻底修复 Windows Figma Desktop 右侧白底滚动条**：根容器改为 `height: 100%; overflow: hidden` 固定顶栏与三页签、仅内容区 `.tab-body` 独立滚动，并将滚动条轨道背景设为 `#1e1e1e`（文本域 `#1d1d1d`），消除 `transparent` 轨道透出 Figma iframe 白底的问题。
+
+### Changed
+
+- `src/cursor_mcp_plugin/manifest.json` 的 `networkAccess.allowedDomains` 加入 `https://api.github.com` 与 `https://raw.githubusercontent.com`；`docs/SECURITY.md` 同步补充匿名只读版本检测的网络边界说明。
+- 统一各处版本号（`package.json`、`src/talk_to_figma_mcp/package.json`、`server.ts` / `dist/`、`ui.html`、`README.md`、`CHANGELOG.md`）为 `0.2.6`。
+
+### Verified
+
+- **Figma Desktop 真机实测通过**：完整验证模拟旧版（`V0.2.4` → 检出线上 `V0.2.5` 更新条、蓝点、复制升级指令、查看更新内容）与最新版（`V0.2.5` 零打扰首屏、「关于」页绿色 `已是最新` 胶囊及手动检查），并确认右侧白底滚动条彻底消除。
+- 内联 JS 语法、40 个 DOM ID、102 组中英文词条、Semver 与 URL 白名单校验、`npm run build`、`npm test`（**12/12 通过**）与 `npm pack --dry-run` 全部通过。
+
 ## 0.2.5 — 2026-12-10
 
 插件 UI V0.2.5 重设计、频道自动发现与防跨文件误写保护、样式模板外迁独立仓库，以及隔离端口 E2E 自动化测试套件入仓。

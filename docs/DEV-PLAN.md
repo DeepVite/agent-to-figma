@@ -1,4 +1,4 @@
-# 研发计划（2026-11-23 起 · 最后刷新 2026-12-10）
+# 研发计划（2026-11-23 起 · 最后刷新 2026-12-11）
 
 > 项目定位（2026-11-23 用户确认）：**agent-to-figma 是纯粹的连通桥**——负责让 Agent 稳定、安全地读写 Figma，**不对生成内容的版式与质量负责**。样式/模板类能力已移出主仓至独立仓库 [agent-to-figma-skills](https://github.com/DeepVite/agent-to-figma-skills)（待办 0006 ✅ 已完成）。
 >
@@ -10,12 +10,12 @@
 
 | 项 | 状态 |
 |---|---|
-| 分支 | `main`（已同步至 `origin/main` 并发布 `v0.2.5`） |
+| 分支 | `main`（已同步至 `origin/main` 并发布 `v0.2.6`） |
 | 开工前基准 | `c6391ad` |
-| 已提交 | `8797fa0` 插件 UI → `6538279` 中继 → `a346b07` MCP 自动发现与自愈 → `43d0cab` CLI `auto` 与文档 → `0452baa` 研发计划 → `04ed5f9` 样式/模板外迁（0006 ✅）→ `eb0c110` 插件 UI 重构 V0.2.5 与暗色滚动条（R6 ✅）→ `0c98ac6` 忽略本地目录 → `1667d14` 计划基线 → `86fd76f` 文档对齐（R3 ✅）→ `bc3e485` 自动测试（R4 ✅）→ `d0022ec` 防跨文件误写与边界修补（R2/R7–R9 ✅）→ `v0.2.5` 版本收口发版（R5 ✅） |
+| 已提交 | `8797fa0` 插件 UI → `6538279` 中继 → `a346b07` MCP 自动发现与自愈 → `43d0cab` CLI `auto` 与文档 → `0452baa` 研发计划 → `04ed5f9` 样式/模板外迁（0006 ✅）→ `eb0c110` 插件 UI 重构 V0.2.5（R6 ✅）→ `0c98ac6` 忽略本地目录 → `1667d14` 计划基线 → `86fd76f` 文档对齐（R3 ✅）→ `bc3e485` 自动测试（R4 ✅）→ `d0022ec` 防跨文件误写与边界修补（R2/R7–R9 ✅）→ `54b131b` `v0.2.5` 发版（R5 ✅）→ `v0.2.6` 插件版本检测、升级提示与真机暗色滚动条修复 |
 | 自动化测试 | `npm test` 一键串跑 `node-relay/test-relay.mjs`（8/8）与 `scripts/test-e2e.mjs`（MCP + CLI 端到端，随机端口隔离，共 12/12），全部通过（R4 ✅） |
-| 真机验收 | **未做**（Figma 桌面版、真实插件尚未跑过 0001 新代码与 V0.2.5 新 UI；计划随 R1 一并完成并发布 `v0.3.0`） |
-| 版本号 | 已统一拉齐至 **`0.2.5`**（`package.json`、`src/talk_to_figma_mcp/package.json`、`server.ts`/`dist/`、`ui.html`、`README.md`、`CHANGELOG.md`、`docs/RELEASE-NOTES-v0.2.5.md`）；完成阶段 0 后发布 `0.3.0` |
+| 真机验收 | 插件新 UI、暗色滚动条与版本检测双态（有新版 / 已最新）已于 2026-12-11 在 Figma Desktop 真机通过；`0001` 自动发现联调清单待随 R1 门禁一并验收并发布 `v0.3.0` |
+| 版本号 | 已统一拉齐至 **`0.2.6`**（`package.json`、`src/talk_to_figma_mcp/package.json`、`server.ts`/`dist/`、`ui.html`、`README.md`、`CHANGELOG.md`、`docs/RELEASE-NOTES-v0.2.6.md`）；完成阶段 0 后发布 `0.3.0` |
 
 ---
 

@@ -112,7 +112,7 @@ let pendingAutoJoinNotice: { channel: string; docName?: string } | null = null;
 // Create MCP server
 const server = new McpServer({
   name: "agent-to-figma",
-  version: "0.2.5",
+  version: "0.2.6",
 });
 
 // R7: Wrap server.tool so the first tool response after single-canvas auto-join
