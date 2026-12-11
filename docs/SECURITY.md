@@ -20,7 +20,8 @@
 - 插件以当前用户权限运行，能读取和修改打开的文件。
 - 插件不是只读的：拿到频道的外部程序可以调用 `create_*`、`delete_node`、
   `set_text_content` 等命令。
-- 本仓库移除了上游的 Google Analytics 上报，插件不会主动向第三方发送数据。
+- 本仓库移除了上游的 Google Analytics 上报，不采集任何使用数据或文档信息。
+- 插件的唯一外网请求是在打开时静默执行一次（及在「关于」页点击「检查更新」时手动执行）匿名只读 `GET` 请求到 `https://api.github.com`（限流时自动兜底 `https://raw.githubusercontent.com`），仅用于读取仓库最新公开版本号与 Release 链接；请求不携带任何画布名、账号或标识信息，且设有 6 秒超时，断网不影响正常使用。
 
 ## MCP server
 

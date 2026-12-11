@@ -20,9 +20,11 @@
   "permissions": [],
   "networkAccess": {
     "allowedDomains": [
-      "ws://localhost:3055"
+      "ws://localhost:3055",
+      "https://api.github.com",
+      "https://raw.githubusercontent.com"
     ],
-    "reasoning": "Connects to a local WebSocket relay on 127.0.0.1 so an AI agent can read and modify the current document.",
+    "reasoning": "Connects to a local WebSocket relay on 127.0.0.1 so an AI agent can read and modify the current document, and performs anonymous read-only version checks against the public GitHub repository (zero telemetry).",
     "devAllowedDomains": [
       "http://localhost:3055",
       "ws://localhost:3055"

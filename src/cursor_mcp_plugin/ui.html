@@ -15,7 +15,11 @@
       }
 
       ::-webkit-scrollbar-track {
-        background: transparent;
+        background: #1e1e1e;
+      }
+
+      textarea::-webkit-scrollbar-track {
+        background: #1d1d1d;
       }
 
       ::-webkit-scrollbar-thumb {
@@ -34,7 +38,7 @@
       }
 
       ::-webkit-scrollbar-corner {
-        background: transparent;
+        background: #1e1e1e;
       }
 
       ::-webkit-scrollbar-button {
@@ -47,19 +51,26 @@
         box-sizing: border-box;
       }
 
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background-color: #1e1e1e;
+      }
+
       body {
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
           "PingFang SC", "Microsoft YaHei", Helvetica, Arial, sans-serif;
         margin: 0;
         padding: 0;
         color: #e0e0e0;
-        background-color: #1e1e1e;
       }
 
       .container {
         display: flex;
         flex-direction: column;
-        min-height: 100%;
+        height: 100%;
+        overflow: hidden;
       }
 
       h2 {
@@ -95,8 +106,7 @@
 
       /* Top bar: brand, status, language switch, hide and collapse */
       .topbar {
-        position: sticky;
-        top: 0;
+        flex-shrink: 0;
         z-index: 10;
         display: flex;
         align-items: center;
@@ -251,6 +261,7 @@
 
       /* 3 Tabs */
       .tabs {
+        flex-shrink: 0;
         display: flex;
         gap: 4px;
         border-bottom: 1px solid #333333;
@@ -259,6 +270,9 @@
       }
 
       .tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
         padding: 8px 12px;
         cursor: pointer;
         font-size: 12.5px;
@@ -268,6 +282,20 @@
         border-bottom: 2px solid transparent;
         transition: color 0.15s, border-color 0.15s;
         user-select: none;
+      }
+
+      .tab-update-dot {
+        display: none;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #18a0fb;
+        box-shadow: 0 0 0 2px rgba(24, 160, 251, 0.25);
+        flex-shrink: 0;
+      }
+
+      .tab-update-dot.visible {
+        display: inline-block;
       }
 
       .tab:hover {
@@ -280,6 +308,9 @@
       }
 
       .tab-body {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
         padding: 12px;
       }
 
@@ -845,6 +876,151 @@
         text-decoration: underline;
       }
 
+      /* Update banner & About version check */
+      .update-banner {
+        display: none;
+        background: #172636;
+        border: 1px solid #265985;
+        border-radius: 8px;
+        padding: 9px 11px;
+        margin-bottom: 10px;
+      }
+
+      .update-banner.visible {
+        display: block;
+      }
+
+      .update-banner-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 4px;
+      }
+
+      .update-banner-title {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #7cc4ff;
+      }
+
+      .update-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #18a0fb;
+        box-shadow: 0 0 0 3px rgba(24, 160, 251, 0.22);
+        flex-shrink: 0;
+      }
+
+      .update-close-btn {
+        border: none;
+        background: transparent;
+        color: #88a4bd;
+        font-size: 15px;
+        line-height: 16px;
+        padding: 1px 5px;
+        margin: 0;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+
+      .update-close-btn:hover {
+        background: rgba(255, 255, 255, 0.08);
+        color: #ffffff;
+      }
+
+      .update-banner-sub {
+        font-size: 11px;
+        line-height: 1.45;
+        color: #bfd6ea;
+        margin: 0 0 8px 0;
+      }
+
+      .update-banner-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .meta-val-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+
+      .ver-pill {
+        display: none;
+        font-size: 10.5px;
+        font-weight: 600;
+        padding: 1px 6px;
+        border-radius: 999px;
+        line-height: 1.5;
+        white-space: nowrap;
+      }
+
+      .ver-pill.visible {
+        display: inline-flex;
+        align-items: center;
+      }
+
+      .ver-pill.latest {
+        background: #1a3d27;
+        color: #8ce9ad;
+      }
+
+      .ver-pill.outdated {
+        background: rgba(24, 160, 251, 0.2);
+        color: #7cc4ff;
+      }
+
+      .ver-pill.checking {
+        background: #333333;
+        color: #b4b4b4;
+      }
+
+      .ver-pill.error {
+        background: #3d2d14;
+        color: #f6c46a;
+      }
+
+      .update-check-box {
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid #343434;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .update-check-hint {
+        font-size: 11px;
+        line-height: 1.45;
+        color: #a6a6a6;
+        margin: 0;
+      }
+
+      .update-check-hint.outdated {
+        color: #9ed2ff;
+      }
+
+      .update-check-hint.error {
+        color: #f6c46a;
+      }
+
+      .update-check-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
       /* Progress styles */
       .operation-complete {
         color: #4ade80;
@@ -882,12 +1058,45 @@
           连接状态
         </div>
         <div id="tab-prompts" class="tab" data-i18n="tabPrompts">快捷指令</div>
-        <div id="tab-about" class="tab" data-i18n="tabAbout">关于</div>
+        <div id="tab-about" class="tab">
+          <span data-i18n="tabAbout">关于</span>
+          <span id="tab-about-dot" class="tab-update-dot" aria-hidden="true"></span>
+        </div>
       </div>
 
       <div class="tab-body">
         <!-- Tab 1: Connection Status -->
         <div id="content-connection" class="tab-content active">
+          <div id="update-banner" class="update-banner" role="status">
+            <div class="update-banner-head">
+              <div class="update-banner-title">
+                <span class="update-dot"></span>
+                <span id="update-banner-title"></span>
+              </div>
+              <button
+                type="button"
+                id="btn-dismiss-update"
+                class="update-close-btn"
+                aria-label="Close"
+              >
+                ×
+              </button>
+            </div>
+            <p id="update-banner-sub" class="update-banner-sub"></p>
+            <div class="update-banner-actions">
+              <button
+                type="button"
+                id="btn-banner-copy-upgrade"
+                class="btn btn-primary btn-sm"
+              ></button>
+              <button
+                type="button"
+                id="btn-banner-view-release"
+                class="btn btn-secondary btn-sm"
+              ></button>
+            </div>
+          </div>
+
           <div id="hero-card" class="hero-card waiting">
             <div class="hero-head">
               <div class="hero-title">
@@ -1252,7 +1461,10 @@
             <div class="meta-list">
               <div class="meta-row">
                 <span class="meta-key" data-i18n="versionLabel">版本</span>
-                <span class="meta-val">V0.2.5</span>
+                <span class="meta-val-group">
+                  <span id="about-version-val" class="meta-val">V0.2.6</span>
+                  <span id="about-version-pill" class="ver-pill"></span>
+                </span>
               </div>
               <div class="meta-row">
                 <span class="meta-key" data-i18n="capabilitiesLabel">能力规模</span>
@@ -1273,12 +1485,42 @@
                 >
               </div>
             </div>
+            <div class="update-check-box">
+              <p id="about-update-hint" class="update-check-hint"></p>
+              <div class="update-check-actions">
+                <button
+                  type="button"
+                  id="btn-check-update"
+                  class="btn btn-secondary btn-sm"
+                ></button>
+                <button
+                  type="button"
+                  id="btn-about-copy-upgrade"
+                  class="btn btn-primary btn-sm hidden"
+                ></button>
+                <button
+                  type="button"
+                  id="btn-about-view-release"
+                  class="btn btn-secondary btn-sm hidden"
+                ></button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </div>
 
     <script>
+      // ---------------------------------------------------------------- version & update config
+      const PLUGIN_VERSION = "0.2.6";
+      const REPO_BASE_URL = "https://github.com/DeepVite/agent-to-figma";
+      const RELEASES_PAGE_URL = `${REPO_BASE_URL}/releases`;
+      const GITHUB_LATEST_API_URL =
+        "https://api.github.com/repos/DeepVite/agent-to-figma/releases/latest";
+      const GITHUB_RAW_PKG_URL =
+        "https://raw.githubusercontent.com/DeepVite/agent-to-figma/main/package.json";
+      const UPDATE_FETCH_TIMEOUT_MS = 6000;
+
       // ---------------------------------------------------------------- i18n
       const I18N = {
         zh: {
@@ -1378,6 +1620,26 @@
           capabilitiesValue: "45 MCP 工具 · 45 插件命令",
           licenseLabel: "开源协议",
           repoLabel: "项目主页",
+          // Update check
+          updateBannerTitle: "发现新版本 V{latest}",
+          updateBannerSub:
+            "当前为 V{current}，可复制升级指令让 Agent 一键拉取更新。",
+          updateDismissTitle: "本次会话暂时关闭提醒",
+          copyUpgradeBtn: "复制升级指令",
+          viewReleaseBtn: "查看更新内容",
+          checkUpdateBtn: "检查更新",
+          checkingUpdateBtn: "检查中…",
+          pillChecking: "检查中…",
+          pillLatest: "已是最新",
+          pillOutdated: "有新版 V{latest}",
+          pillError: "检查失败",
+          aboutUpdateIdle: "点击「检查更新」比对 GitHub 最新发布版本。",
+          aboutUpdateChecking: "正在从 GitHub 检查最新版本…",
+          aboutUpdateLatest: "当前已是最新版本（V{current}）。",
+          aboutUpdateOutdated:
+            "发现新版本 V{latest}（当前 V{current}），建议复制升级指令发给你的 Agent 一键更新。",
+          aboutUpdateError:
+            "无法连接 GitHub 检查版本（请检查网络或代理），不影响插件正常使用。",
           // Runtime notifications
           notifyConnected: "已连接到中继，端口 {port}，频道 {channel}",
           unknownError: "未知错误",
@@ -1485,6 +1747,27 @@
           capabilitiesValue: "45 MCP tools · 45 plugin commands",
           licenseLabel: "License",
           repoLabel: "Repository",
+          // Update check
+          updateBannerTitle: "New version V{latest} available",
+          updateBannerSub:
+            "You are on V{current}. Copy the upgrade prompt to let your Agent update safely.",
+          updateDismissTitle: "Dismiss for this session",
+          copyUpgradeBtn: "Copy Upgrade Prompt",
+          viewReleaseBtn: "View Release Notes",
+          checkUpdateBtn: "Check for Updates",
+          checkingUpdateBtn: "Checking…",
+          pillChecking: "Checking…",
+          pillLatest: "Up to date",
+          pillOutdated: "V{latest} available",
+          pillError: "Check failed",
+          aboutUpdateIdle:
+            "Click “Check for Updates” to compare with the latest GitHub release.",
+          aboutUpdateChecking: "Checking GitHub for the latest release…",
+          aboutUpdateLatest: "You are on the latest version (V{current}).",
+          aboutUpdateOutdated:
+            "V{latest} is available (local V{current}). Copy the upgrade prompt for your Agent or view release notes.",
+          aboutUpdateError:
+            "Could not reach GitHub (check network/proxy). Normal plugin use is unaffected.",
           notifyConnected: "Connected to relay on port {port} in channel: {channel}",
           unknownError: "Unknown error",
           statusConnected: "Connected (channel {channel})",
@@ -1531,6 +1814,13 @@
         lastPhase: null,
         openAccId: "cold",
         collapsedCopyResetTimer: null,
+        update: {
+          status: "idle", // "idle" | "checking" | "latest" | "outdated" | "error"
+          latestVersion: "",
+          releaseUrl: RELEASES_PAGE_URL,
+          dismissedBanner: false,
+          copyResetTimers: {},
+        },
       };
 
       // UI Elements
@@ -1547,6 +1837,21 @@
       const heroDocName = document.getElementById("hero-doc-name");
       const heroSub = document.getElementById("hero-sub");
       const detectBannerInner = document.getElementById("detect-banner-inner");
+
+      // Update UI elements
+      const tabAboutDot = document.getElementById("tab-about-dot");
+      const updateBanner = document.getElementById("update-banner");
+      const updateBannerTitle = document.getElementById("update-banner-title");
+      const updateBannerSub = document.getElementById("update-banner-sub");
+      const btnDismissUpdate = document.getElementById("btn-dismiss-update");
+      const btnBannerCopyUpgrade = document.getElementById("btn-banner-copy-upgrade");
+      const btnBannerViewRelease = document.getElementById("btn-banner-view-release");
+      const aboutVersionVal = document.getElementById("about-version-val");
+      const aboutVersionPill = document.getElementById("about-version-pill");
+      const aboutUpdateHint = document.getElementById("about-update-hint");
+      const btnCheckUpdate = document.getElementById("btn-check-update");
+      const btnAboutCopyUpgrade = document.getElementById("btn-about-copy-upgrade");
+      const btnAboutViewRelease = document.getElementById("btn-about-view-release");
 
       // Tabs
       const tabs = document.querySelectorAll(".tab");
@@ -1790,7 +2095,7 @@
             case "debug":
               return [
                 "My Agent to Figma connection has an issue. Please troubleshoot step by step:",
-                `[Plugin Snapshot] Port: ${port} | Status: ${statusSnap}${doc ? ` | Document: "${doc}"` : ""}`,
+                `[Plugin Snapshot] Version: V${PLUGIN_VERSION} | Port: ${port} | Status: ${statusSnap}${doc ? ` | Document: "${doc}"` : ""}`,
                 "1. Check if my local repo and plugin match the latest version on GitHub (https://github.com/DeepVite/agent-to-figma); if behind, tell me what changed and ask before updating.",
                 `2. Check http://127.0.0.1:${port}/health and http://127.0.0.1:${port}/channels for port conflicts, stale channels, or multiple open canvases.`,
                 "3. Verify my AI client loaded all 45 agent-to-figma MCP tools; if not, test directly via CLI: node node-relay/send-command.mjs.",
@@ -1874,7 +2179,7 @@
           case "debug":
             return [
               "我的 Agent to Figma 连接出现异常，请按以下步骤帮我排查：",
-              `【当前插件现场】端口：${port} ｜ 状态：${statusSnapZh}${doc ? ` ｜ 文档：《${doc}》` : ""}`,
+              `【当前插件现场】版本：V${PLUGIN_VERSION} ｜ 端口：${port} ｜ 状态：${statusSnapZh}${doc ? ` ｜ 文档：《${doc}》` : ""}`,
               "1. 去 GitHub 仓库（https://github.com/DeepVite/agent-to-figma）检测本地代码与插件是否为最新版；若版本落后，先告诉我更新内容并确认是否升级。",
               `2. 检查 http://127.0.0.1:${port}/health 与 http://127.0.0.1:${port}/channels，排查端口占用、多开画布或残存僵尸频道。`,
               "3. 检查我当前 AI 客户端是否已正常加载 agent-to-figma 的 45 个 MCP 工具；若 MCP 未加载，改用仓库 CLI（node node-relay/send-command.mjs）直连排查。",
@@ -1921,7 +2226,266 @@
           hideBtn.title = t("hideTitle");
         }
         renderStatus();
+        renderUpdateUI();
         syncStatusToPlugin();
+      }
+
+      // ---------------------------------------------------------------- version check
+      function parseSemver(raw) {
+        if (typeof raw !== "string") return null;
+        const cleaned = raw.trim().replace(/^[vV]/, "");
+        const m = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/.exec(cleaned);
+        if (!m) return null;
+        return {
+          normalized: `${m[1]}.${m[2]}.${m[3]}${m[4] ? `-${m[4]}` : ""}`,
+          major: parseInt(m[1], 10),
+          minor: parseInt(m[2], 10),
+          patch: parseInt(m[3], 10),
+          pre: m[4] || "",
+        };
+      }
+
+      function compareSemver(a, b) {
+        const pa = parseSemver(a);
+        const pb = parseSemver(b);
+        if (!pa || !pb) return null;
+        if (pa.major !== pb.major) return pa.major > pb.major ? 1 : -1;
+        if (pa.minor !== pb.minor) return pa.minor > pb.minor ? 1 : -1;
+        if (pa.patch !== pb.patch) return pa.patch > pb.patch ? 1 : -1;
+        if (!pa.pre && pb.pre) return 1;
+        if (pa.pre && !pb.pre) return -1;
+        if (pa.pre === pb.pre) return 0;
+        return pa.pre > pb.pre ? 1 : -1;
+      }
+
+      function sanitizeReleaseUrl(url) {
+        if (
+          typeof url === "string" &&
+          url.startsWith(`${REPO_BASE_URL}/`)
+        ) {
+          return url;
+        }
+        return RELEASES_PAGE_URL;
+      }
+
+      function buildUpgradePrompt() {
+        const latest = state.update.latestVersion || PLUGIN_VERSION;
+        const url = sanitizeReleaseUrl(state.update.releaseUrl);
+        const port = getTargetPort();
+        if (currentLang === "en") {
+          return [
+            `Agent to Figma detected a newer version (local V${PLUGIN_VERSION} -> latest V${latest}). Please help me upgrade safely:`,
+            "1. Locate my local agent-to-figma repository and check `git status` (tell me first if there are uncommitted local changes).",
+            "2. Pull the latest version (`git pull`), run `npm install --omit=dev` if dependencies changed, and run `npm run setup:skill -- --write` to back up and refresh the bundled Agent Skill.",
+            `3. Restart the local relay (node-relay/socket.mjs on 127.0.0.1:${port}) and verify http://127.0.0.1:${port}/health and /channels.`,
+            `4. Summarize the key changes in V${latest} (see ${url}) and remind me to close and re-run the plugin in Figma Desktop so the new UI loads.`,
+          ].join("\n");
+        }
+        return [
+          `Agent to Figma 插件检测到新版本（本地 V${PLUGIN_VERSION} → 最新 V${latest}），请帮我安全升级：`,
+          "1. 定位到本机 agent-to-figma 仓库目录，检查 git status 确认无未保存改动（如有本地修改或冲突先告诉我）。",
+          "2. 拉取最新代码（git pull），如依赖有更新执行 npm install --omit=dev；并运行 npm run setup:skill -- --write 自动备份并同步配套 Skill。",
+          `3. 重启本机后台中继（监听 127.0.0.1:${port} 的 node-relay/socket.mjs），确认 http://127.0.0.1:${port}/health 与 /channels 正常。`,
+          `4. 简要告诉我 V${latest} 的主要更新内容（参考 ${url}），并提醒我在 Figma 桌面版关闭旧插件窗口后重新运行一次插件以加载新版界面。`,
+        ].join("\n");
+      }
+
+      function renderUpdateUI() {
+        const u = state.update;
+        const isOutdated = u.status === "outdated" && !!u.latestVersion;
+        const isChecking = u.status === "checking";
+
+        if (aboutVersionVal) {
+          aboutVersionVal.textContent = `V${PLUGIN_VERSION}`;
+        }
+
+        if (tabAboutDot) {
+          tabAboutDot.classList.toggle("visible", isOutdated);
+        }
+
+        if (updateBanner) {
+          updateBanner.classList.toggle("visible", isOutdated && !u.dismissedBanner);
+        }
+        if (updateBannerTitle && isOutdated) {
+          updateBannerTitle.textContent = t("updateBannerTitle", {
+            latest: u.latestVersion,
+          });
+        }
+        if (updateBannerSub && isOutdated) {
+          updateBannerSub.textContent = t("updateBannerSub", {
+            current: PLUGIN_VERSION,
+            latest: u.latestVersion,
+          });
+        }
+        if (btnDismissUpdate) {
+          btnDismissUpdate.title = t("updateDismissTitle");
+        }
+        if (btnBannerCopyUpgrade && !u.copyResetTimers.banner) {
+          btnBannerCopyUpgrade.textContent = t("copyUpgradeBtn");
+        }
+        if (btnBannerViewRelease) {
+          btnBannerViewRelease.textContent = t("viewReleaseBtn");
+        }
+
+        // About tab version pill
+        if (aboutVersionPill) {
+          aboutVersionPill.className = "ver-pill";
+          if (u.status === "checking") {
+            aboutVersionPill.textContent = t("pillChecking");
+            aboutVersionPill.classList.add("visible", "checking");
+          } else if (u.status === "latest") {
+            aboutVersionPill.textContent = t("pillLatest");
+            aboutVersionPill.classList.add("visible", "latest");
+          } else if (isOutdated) {
+            aboutVersionPill.textContent = t("pillOutdated", {
+              latest: u.latestVersion,
+            });
+            aboutVersionPill.classList.add("visible", "outdated");
+          } else if (u.status === "error") {
+            aboutVersionPill.textContent = t("pillError");
+            aboutVersionPill.classList.add("visible", "error");
+          }
+        }
+
+        // About tab update hint
+        if (aboutUpdateHint) {
+          aboutUpdateHint.className = "update-check-hint";
+          if (u.status === "checking") {
+            aboutUpdateHint.textContent = t("aboutUpdateChecking");
+          } else if (u.status === "latest") {
+            aboutUpdateHint.textContent = t("aboutUpdateLatest", {
+              current: PLUGIN_VERSION,
+            });
+          } else if (isOutdated) {
+            aboutUpdateHint.textContent = t("aboutUpdateOutdated", {
+              current: PLUGIN_VERSION,
+              latest: u.latestVersion,
+            });
+            aboutUpdateHint.classList.add("outdated");
+          } else if (u.status === "error") {
+            aboutUpdateHint.textContent = t("aboutUpdateError");
+            aboutUpdateHint.classList.add("error");
+          } else {
+            aboutUpdateHint.textContent = t("aboutUpdateIdle");
+          }
+        }
+
+        if (btnCheckUpdate) {
+          btnCheckUpdate.disabled = isChecking;
+          btnCheckUpdate.textContent = isChecking
+            ? t("checkingUpdateBtn")
+            : t("checkUpdateBtn");
+        }
+        if (btnAboutCopyUpgrade) {
+          btnAboutCopyUpgrade.classList.toggle("hidden", !isOutdated);
+          if (!u.copyResetTimers.about) {
+            btnAboutCopyUpgrade.textContent = t("copyUpgradeBtn");
+          }
+        }
+        if (btnAboutViewRelease) {
+          btnAboutViewRelease.classList.toggle("hidden", !isOutdated);
+          btnAboutViewRelease.textContent = t("viewReleaseBtn");
+        }
+      }
+
+      async function fetchJsonWithTimeout(url, timeoutMs) {
+        const controller =
+          typeof AbortController !== "undefined" ? new AbortController() : null;
+        const timer = controller
+          ? setTimeout(() => controller.abort(), timeoutMs)
+          : null;
+        try {
+          const res = await fetch(
+            url,
+            controller ? { signal: controller.signal } : undefined
+          );
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+          }
+          return await res.json();
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
+      }
+
+      async function fetchLatestReleaseInfo() {
+        try {
+          const rel = await fetchJsonWithTimeout(
+            GITHUB_LATEST_API_URL,
+            UPDATE_FETCH_TIMEOUT_MS
+          );
+          const parsed = parseSemver(rel && rel.tag_name);
+          if (parsed) {
+            return {
+              version: parsed.normalized,
+              url: sanitizeReleaseUrl(rel.html_url),
+            };
+          }
+        } catch (primaryErr) {
+          console.warn(
+            "Primary GitHub releases check failed, trying raw fallback:",
+            primaryErr
+          );
+        }
+
+        // Fallback to raw package.json (no 60/hr IP rate limit)
+        const pkg = await fetchJsonWithTimeout(
+          GITHUB_RAW_PKG_URL,
+          UPDATE_FETCH_TIMEOUT_MS
+        );
+        const parsed = parseSemver(pkg && pkg.version);
+        if (!parsed) {
+          throw new Error("Invalid version in fallback package.json");
+        }
+        return {
+          version: parsed.normalized,
+          url: sanitizeReleaseUrl(
+            `${REPO_BASE_URL}/releases/tag/v${parsed.normalized}`
+          ),
+        };
+      }
+
+      async function checkForUpdates(options = {}) {
+        const manual = !!options.manual;
+        if (state.update.status === "checking") return;
+        state.update.status = "checking";
+        if (manual) {
+          state.update.dismissedBanner = false;
+        }
+        renderUpdateUI();
+
+        try {
+          const info = await fetchLatestReleaseInfo();
+          const cmp = compareSemver(info.version, PLUGIN_VERSION);
+          state.update.latestVersion = info.version;
+          state.update.releaseUrl = info.url;
+          if (cmp !== null && cmp > 0) {
+            state.update.status = "outdated";
+          } else {
+            state.update.status = "latest";
+          }
+        } catch (err) {
+          console.warn("Version check failed:", err);
+          state.update.status = "error";
+        }
+        renderUpdateUI();
+      }
+
+      function handleCopyUpgradePrompt(buttonEl, timerKey) {
+        const prompt = buildUpgradePrompt();
+        copyPlainText(prompt);
+        if (!buttonEl) return;
+        buttonEl.textContent = t("copied");
+        clearTimeout(state.update.copyResetTimers[timerKey]);
+        state.update.copyResetTimers[timerKey] = setTimeout(() => {
+          state.update.copyResetTimers[timerKey] = null;
+          buttonEl.textContent = t("copyUpgradeBtn");
+        }, 2000);
+      }
+
+      function handleOpenReleasePage() {
+        const url = sanitizeReleaseUrl(state.update.releaseUrl);
+        window.open(url, "_blank");
       }
 
       const WINDOW_WIDTH = 360;
@@ -2468,12 +3032,45 @@
         setCollapsed(!state.collapsed);
       });
 
+      // Update check actions
+      if (btnDismissUpdate) {
+        btnDismissUpdate.addEventListener("click", () => {
+          state.update.dismissedBanner = true;
+          renderUpdateUI();
+        });
+      }
+      if (btnBannerCopyUpgrade) {
+        btnBannerCopyUpgrade.addEventListener("click", () => {
+          handleCopyUpgradePrompt(btnBannerCopyUpgrade, "banner");
+        });
+      }
+      if (btnBannerViewRelease) {
+        btnBannerViewRelease.addEventListener("click", handleOpenReleasePage);
+      }
+      if (btnCheckUpdate) {
+        btnCheckUpdate.addEventListener("click", () => {
+          checkForUpdates({ manual: true });
+        });
+      }
+      if (btnAboutCopyUpgrade) {
+        btnAboutCopyUpgrade.addEventListener("click", () => {
+          handleCopyUpgradePrompt(btnAboutCopyUpgrade, "about");
+        });
+      }
+      if (btnAboutViewRelease) {
+        btnAboutViewRelease.addEventListener("click", handleOpenReleasePage);
+      }
+
       // Apply the saved language on load and notify code.js that UI is ready
       applyLanguage();
       parent.postMessage(
         { pluginMessage: { type: "ui-ready", lang: currentLang } },
         "*"
       );
+      // Silent one-time update check shortly after UI paints (zero disruption if offline/latest)
+      setTimeout(() => {
+        checkForUpdates({ manual: false });
+      }, 600);
     </script>
   </body>
 </html>

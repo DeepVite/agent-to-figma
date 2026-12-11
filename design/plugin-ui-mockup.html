@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Agent to Figma · UI 重构设计稿（V0.2.5 交互原型）</title>
+    <title>Agent to Figma · UI 重构设计稿（V0.2.6 交互原型）</title>
     <style>
       :root {
         color-scheme: dark;
@@ -499,6 +499,9 @@
       }
 
       .tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
         padding: 8px 12px;
         cursor: pointer;
         font-size: 12.5px;
@@ -508,6 +511,20 @@
         border-bottom: 2px solid transparent;
         transition: color 0.15s, border-color 0.15s;
         user-select: none;
+      }
+
+      .tab-update-dot {
+        display: none;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #18a0fb;
+        box-shadow: 0 0 0 2px rgba(24, 160, 251, 0.25);
+        flex-shrink: 0;
+      }
+
+      .tab-update-dot.visible {
+        display: inline-block;
       }
 
       .tab:hover {
@@ -1101,6 +1118,142 @@
         text-decoration: underline;
       }
 
+      /* Update banner & About version check */
+      .update-banner {
+        background: #172636;
+        border: 1px solid #265985;
+        border-radius: 8px;
+        padding: 9px 11px;
+        margin-bottom: 10px;
+      }
+
+      .update-banner-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 4px;
+      }
+
+      .update-banner-title {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #7cc4ff;
+      }
+
+      .update-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #18a0fb;
+        box-shadow: 0 0 0 3px rgba(24, 160, 251, 0.22);
+        flex-shrink: 0;
+      }
+
+      .update-close-btn {
+        border: none;
+        background: transparent;
+        color: #88a4bd;
+        font-size: 15px;
+        line-height: 16px;
+        padding: 1px 5px;
+        margin: 0;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+
+      .update-close-btn:hover {
+        background: rgba(255, 255, 255, 0.08);
+        color: #ffffff;
+      }
+
+      .update-banner-sub {
+        font-size: 11px;
+        line-height: 1.45;
+        color: #bfd6ea;
+        margin: 0 0 8px 0;
+      }
+
+      .update-banner-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .meta-val-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+
+      .ver-pill {
+        display: inline-flex;
+        align-items: center;
+        font-size: 10.5px;
+        font-weight: 600;
+        padding: 1px 6px;
+        border-radius: 999px;
+        line-height: 1.5;
+        white-space: nowrap;
+      }
+
+      .ver-pill.latest {
+        background: #1a3d27;
+        color: #8ce9ad;
+      }
+
+      .ver-pill.outdated {
+        background: rgba(24, 160, 251, 0.2);
+        color: #7cc4ff;
+      }
+
+      .ver-pill.checking {
+        background: #333333;
+        color: #b4b4b4;
+      }
+
+      .ver-pill.error {
+        background: #3d2d14;
+        color: #f6c46a;
+      }
+
+      .update-check-box {
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid #343434;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .update-check-hint {
+        font-size: 11px;
+        line-height: 1.45;
+        color: #a6a6a6;
+        margin: 0;
+      }
+
+      .update-check-hint.outdated {
+        color: #9ed2ff;
+      }
+
+      .update-check-hint.error {
+        color: #f6c46a;
+      }
+
+      .update-check-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
       .progress-card {
         display: none;
       }
@@ -1267,7 +1420,7 @@
   <body>
     <header class="studio-bar">
       <div class="studio-title-wrap">
-        <span class="studio-badge">设计稿 V0.2.5</span>
+        <span class="studio-badge">设计稿 V0.2.6</span>
         <span class="studio-title">Agent to Figma · 插件交互重构原型（360 × 600）</span>
       </div>
       <div class="studio-controls">
@@ -1288,6 +1441,17 @@
           </button>
           <button type="button" class="seg-btn" data-sim="disconnected">
             🔴 异常 / 手动断开
+          </button>
+        </div>
+        <div class="seg-group" id="update-state-group" title="模拟版本检查状态">
+          <button type="button" class="seg-btn active" data-update-sim="outdated">
+            🔵 有新版
+          </button>
+          <button type="button" class="seg-btn" data-update-sim="latest">
+            ✅ 已最新
+          </button>
+          <button type="button" class="seg-btn" data-update-sim="error">
+            ⚠️ 检查失败
           </button>
         </div>
         <label class="toggle-chip">
@@ -1358,7 +1522,10 @@
                   <div class="tab" data-tab="prompts" data-i18n="tabPrompts">
                     快捷指令
                   </div>
-                  <div class="tab" data-tab="about" data-i18n="tabAbout">关于</div>
+                  <div class="tab" data-tab="about">
+                    <span data-i18n="tabAbout">关于</span>
+                    <span id="ui-about-dot" class="tab-update-dot"></span>
+                  </div>
                 </div>
 
                 <!-- Tab Bodies -->
@@ -1387,7 +1554,7 @@
 
         <!-- Right: Product Design Spec -->
         <aside class="spec-panel">
-          <h2>设计说明（已按你的全部批注修订 · V0.2.5）</h2>
+          <h2>设计说明（已按你的全部批注修订 · V0.2.6）</h2>
           <p>
             本版彻底面向普通用户（小白友好）：首屏弱化了「频道号」与「端口」，把最高频动作<strong>「前往快捷指令复制提示词 →」</strong>推成主按钮，并把 5 个场景统一收口到「快捷指令」手风琴中。
           </p>
@@ -1420,7 +1587,7 @@
               <tr>
                 <td><strong>Tab 3<br />关于</strong></td>
                 <td>
-                  • 版本号更新为 <strong><code>V0.2.5</code></strong>，页面保持纯粹（仅产品介绍与元信息）。
+                  • 版本号更新为 <strong><code>V0.2.6</code></strong>，新增静默/手动 GitHub 版本检测与一键升级提示。
                 </td>
               </tr>
             </tbody>
@@ -1523,6 +1690,23 @@
           capVal: "45 MCP 工具 · 45 插件命令",
           licLabel: "开源协议",
           repoLabel: "项目主页",
+          updateBannerTitle: "发现新版本 V{latest}",
+          updateBannerSub:
+            "当前为 V{current}，可复制升级指令让 Agent 一键拉取更新。",
+          copyUpgradeBtn: "复制升级指令",
+          viewReleaseBtn: "查看更新内容",
+          checkUpdateBtn: "检查更新",
+          checkingUpdateBtn: "检查中…",
+          pillLatest: "已是最新",
+          pillOutdated: "有新版 V{latest}",
+          pillError: "检查失败",
+          pillChecking: "检查中…",
+          aboutUpdateLatest: "当前已是最新版本（V{current}）。",
+          aboutUpdateOutdated:
+            "发现新版本 V{latest}（当前 V{current}），建议复制升级指令发给你的 Agent 一键更新。",
+          aboutUpdateError:
+            "无法连接 GitHub 检查版本（请检查网络或代理），不影响插件正常使用。",
+          aboutUpdateChecking: "正在从 GitHub 检查最新版本…",
         },
         en: {
           tabStatus: "Connection",
@@ -1604,6 +1788,23 @@
           capVal: "45 MCP tools · 45 plugin commands",
           licLabel: "License",
           repoLabel: "Repository",
+          updateBannerTitle: "New version V{latest} available",
+          updateBannerSub:
+            "You are on V{current}. Copy the upgrade prompt to let your Agent update safely.",
+          copyUpgradeBtn: "Copy Upgrade Prompt",
+          viewReleaseBtn: "View Release Notes",
+          checkUpdateBtn: "Check for Updates",
+          checkingUpdateBtn: "Checking…",
+          pillLatest: "Up to date",
+          pillOutdated: "V{latest} available",
+          pillError: "Check failed",
+          pillChecking: "Checking…",
+          aboutUpdateLatest: "You are on the latest version (V{current}).",
+          aboutUpdateOutdated:
+            "V{latest} is available (local V{current}). Copy the upgrade prompt for your Agent or view release notes.",
+          aboutUpdateError:
+            "Could not reach GitHub (check network/proxy). Normal plugin use is unaffected.",
+          aboutUpdateChecking: "Checking GitHub for the latest release…",
         },
       };
 
@@ -1620,6 +1821,10 @@
         hidden: false,
         advOpen: false,
         viewMode: "interactive", // 'interactive' | 'overview'
+        localVer: "0.2.5",
+        remoteVer: "0.2.6",
+        updateSim: "outdated", // 'outdated' | 'latest' | 'error' | 'checking'
+        updateDismissed: false,
       };
 
       function tr(key, vars) {
@@ -1839,7 +2044,32 @@
           `
           : "";
 
+        const showUpdateBanner =
+          appState.updateSim === "outdated" && !appState.updateDismissed;
+        const updateBannerHtml = showUpdateBanner
+          ? `
+            <div class="update-banner">
+              <div class="update-banner-head">
+                <div class="update-banner-title">
+                  <span class="update-dot"></span>
+                  <span>${tr("updateBannerTitle", { latest: appState.remoteVer })}</span>
+                </div>
+                <button type="button" class="update-close-btn" data-dismiss-update="1" title="关闭">×</button>
+              </div>
+              <p class="update-banner-sub">${tr("updateBannerSub", {
+                current: appState.localVer,
+                latest: appState.remoteVer,
+              })}</p>
+              <div class="update-banner-actions">
+                <button type="button" class="btn btn-primary btn-sm" data-copy-upgrade="1">${tr("copyUpgradeBtn")}</button>
+                <a class="btn btn-secondary btn-sm" style="text-decoration:none;display:inline-flex;align-items:center;" href="https://github.com/DeepVite/agent-to-figma/releases/tag/v${appState.remoteVer}" target="_blank" rel="noreferrer">${tr("viewReleaseBtn")}</a>
+              </div>
+            </div>
+          `
+          : "";
+
         return `
+          ${updateBannerHtml}
           <div class="hero-card ${heroCls}">
             <div class="hero-head">
               <div class="hero-title">
@@ -2025,6 +2255,45 @@
       }
 
       function renderTabAboutHTML() {
+        const u = appState.updateSim;
+        const curVer = u === "latest" ? appState.remoteVer : appState.localVer;
+        const pillCls =
+          u === "outdated"
+            ? "outdated"
+            : u === "latest"
+            ? "latest"
+            : u === "checking"
+            ? "checking"
+            : "error";
+        const pillText =
+          u === "outdated"
+            ? tr("pillOutdated", { latest: appState.remoteVer })
+            : u === "latest"
+            ? tr("pillLatest")
+            : u === "checking"
+            ? tr("pillChecking")
+            : tr("pillError");
+        const hintCls =
+          u === "outdated" ? "outdated" : u === "error" ? "error" : "";
+        const hintText =
+          u === "outdated"
+            ? tr("aboutUpdateOutdated", {
+                current: curVer,
+                latest: appState.remoteVer,
+              })
+            : u === "latest"
+            ? tr("aboutUpdateLatest", { current: curVer })
+            : u === "checking"
+            ? tr("aboutUpdateChecking")
+            : tr("aboutUpdateError");
+        const upgradeBtns =
+          u === "outdated"
+            ? `
+              <button type="button" class="btn btn-primary btn-sm" data-copy-upgrade="1">${tr("copyUpgradeBtn")}</button>
+              <a class="btn btn-secondary btn-sm" style="text-decoration:none;display:inline-flex;align-items:center;" href="https://github.com/DeepVite/agent-to-figma/releases/tag/v${appState.remoteVer}" target="_blank" rel="noreferrer">${tr("viewReleaseBtn")}</a>
+            `
+            : "";
+
         return `
           <div class="card">
             <h2>${tr("aboutTitle")}</h2>
@@ -2036,7 +2305,10 @@
             <div class="meta-list">
               <div class="meta-row">
                 <span class="meta-key">${tr("vLabel")}</span>
-                <span class="meta-val">V0.2.5</span>
+                <span class="meta-val-group">
+                  <span class="meta-val">V${curVer}</span>
+                  <span class="ver-pill ${pillCls}">${pillText}</span>
+                </span>
               </div>
               <div class="meta-row">
                 <span class="meta-key">${tr("capLabel")}</span>
@@ -2049,6 +2321,13 @@
               <div class="meta-row">
                 <span class="meta-key">${tr("repoLabel")}</span>
                 <a class="link" href="https://github.com/DeepVite/agent-to-figma" target="_blank" rel="noreferrer">DeepVite/agent-to-figma</a>
+              </div>
+            </div>
+            <div class="update-check-box">
+              <p class="update-check-hint ${hintCls}">${hintText}</p>
+              <div class="update-check-actions">
+                <button type="button" class="btn btn-secondary btn-sm" data-sim-check-update="1" ${u === "checking" ? "disabled" : ""}>${u === "checking" ? tr("checkingUpdateBtn") : tr("checkUpdateBtn")}</button>
+                ${upgradeBtns}
               </div>
             </div>
           </div>
@@ -2098,6 +2377,10 @@
         document.querySelectorAll(".tab").forEach((t) => {
           t.classList.toggle("active", t.dataset.tab === appState.tab);
         });
+        const aboutDot = document.getElementById("ui-about-dot");
+        if (aboutDot) {
+          aboutDot.classList.toggle("visible", appState.updateSim === "outdated");
+        }
         document.querySelectorAll(".tab-panel").forEach((p) => {
           p.classList.toggle("active", p.dataset.panel === appState.tab);
         });
@@ -2163,7 +2446,7 @@
           renderStaticCard("③ Tab 2「快捷指令」· 推荐 4 开始干活", "prompts", "connected", "work", false),
           renderStaticCard("④ Tab 2「快捷指令」· 推荐 2 冷启动", "prompts", "waiting", "cold", false),
           renderStaticCard("⑤ Tab 2「快捷指令」· 展开 3 热启动（断后重连）", "prompts", "connected", "hot", false),
-          renderStaticCard("⑥ Tab 3「关于」· V0.2.5", "about", "connected", "work", false),
+          renderStaticCard("⑥ Tab 3「关于」· V0.2.6", "about", "connected", "work", false),
         ].join("");
       }
 
@@ -2202,6 +2485,17 @@
         appState.openCard = recommendedInfoFor(appState.sim).id;
         document
           .querySelectorAll("#sim-state-group .seg-btn")
+          .forEach((b) => b.classList.toggle("active", b === btn));
+        renderAll();
+      });
+
+      document.getElementById("update-state-group").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-update-sim]");
+        if (!btn) return;
+        appState.updateSim = btn.dataset.updateSim;
+        appState.updateDismissed = false;
+        document
+          .querySelectorAll("#update-state-group .seg-btn")
           .forEach((b) => b.classList.toggle("active", b === btn));
         renderAll();
       });
@@ -2293,6 +2587,38 @@
           const id = accToggle.getAttribute("data-acc-toggle");
           appState.openCard = appState.openCard === id ? null : id;
           renderInteractive();
+          return;
+        }
+
+        if (e.target.closest("[data-dismiss-update]")) {
+          appState.updateDismissed = true;
+          renderInteractive();
+          return;
+        }
+
+        const copyUpgradeBtn = e.target.closest("[data-copy-upgrade]");
+        if (copyUpgradeBtn) {
+          const old = copyUpgradeBtn.textContent;
+          copyUpgradeBtn.textContent = tr("copied");
+          showCopyToast(
+            "已复制升级指令",
+            `Agent to Figma 插件检测到新版本（本地 V${appState.localVer} → 最新 V${appState.remoteVer}），请帮我安全升级（git pull + setup:skill + 重启中继）。`
+          );
+          setTimeout(() => {
+            copyUpgradeBtn.textContent = old;
+          }, 1500);
+          return;
+        }
+
+        if (e.target.closest("[data-sim-check-update]")) {
+          const targetState = appState.updateSim === "checking" ? "outdated" : appState.updateSim;
+          appState.updateSim = "checking";
+          appState.updateDismissed = false;
+          renderInteractive();
+          setTimeout(() => {
+            appState.updateSim = targetState;
+            renderInteractive();
+          }, 600);
           return;
         }
 
